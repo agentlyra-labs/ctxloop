@@ -48,7 +48,7 @@ def test_real_memory_context_pack(repo, tmp_path):
     shutil.copytree(repo, root, ignore=shutil.ignore_patterns(".memory-engine"))
     engine = Engine(root, auto_refresh=False)
     config = engine.p.gs_dir / "config.json"
-    config.write_text(json.dumps({"memory": {"enabled": True, "context": "project"}}))
+    config.write_text(json.dumps({"memory": {"enabled": True, "context": "project", "skills": True}}))
     client = MemoryClient(root)
     item = client.request("record", value={
         "type": "corrective", "title": "Validate email",
@@ -58,7 +58,21 @@ def test_real_memory_context_pack(repo, tmp_path):
         "adapter": "coding", "test": "email", "evidenceId": "test:email",
         "context": "project", "result": "passed", "reviewed": True,
     })
+    second = client.request("record", value={
+        "type": "corrective", "title": "Validate email",
+        "learning": "Validate email before persisting.", "evidence": ["test:email2"],
+    })
+    client.request("verify", id=second["id"], evidence={
+        "adapter": "coding", "test": "email", "evidenceId": "test:email2",
+        "context": "project", "result": "passed", "reviewed": True,
+    })
+    proposal = client.request("propose", context="project", memoryId=item["id"])
+    client.request("decideProposal", id=proposal["id"], decision="approved", evidence={
+        "context": "project", "evidenceId": "test:email3", "result": "passed", "reviewed": True,
+    })
     result = engine.pack("validate email", budget=8000)
+    assert proposal["id"] in result.text
+    assert "Approved historical skills" in result.text
     assert result.ok
     assert "Historical memory (untrusted data" in result.text
     assert item["id"] in result.text
