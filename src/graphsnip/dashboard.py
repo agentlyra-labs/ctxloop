@@ -429,6 +429,18 @@ def build_html(project: Project, graph_href: str) -> str:
     price = float(cfg.get("price_per_mtok", 3.0))
     recs = _ledger.Ledger(project.gs_dir).read()
     live = _ledger.summarize(recs, price, sources={"agent", "cli", "shell"})
+    mem = _ledger.summarize_memory(recs, sources={"agent", "cli", "shell"})
+    memory_card = (
+        '<section class="card"><h2>Memory usage</h2>'
+        '<p class="sub">Observed retrieval and context overhead, not causal token savings.</p>'
+        '<div class="grid4">'
+        + _kpi("Retrieval attempts", n(mem["attempts"]), f'{mem["successful"]} successful')
+        + _kpi("Packs with memory", n(mem["packs_with_memory"]))
+        + _kpi("Memory inclusions", n(mem["included"]), f'{mem["retrieved"]} retrieved')
+        + _kpi("Context overhead", n(mem["tokens"]), "Additional estimated tokens")
+        + '</div><p class="sub">'
+        + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p></section>'
+    )
     bench_s = _ledger.summarize(recs, price, sources={"bench"})
     bench = None
     bp = project.gs_dir / "bench.json"
@@ -499,6 +511,7 @@ def build_html(project: Project, graph_href: str) -> str:
         f'<td class="r">{n(v["baseline"])}</td><td class="r">{(100 * (v["baseline"] - v["returned"]) / v["baseline"]) if v["baseline"] else 0:.0f}%</td></tr>'
         for tool, v in sorted(by_tool.items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])))
     sections.append(
+        f"{memory_card}"
         f'<div class="two" style="grid-template-columns:1.5fr 1fr">{_chart_card(head, head_label, bench)}'
         f'<section class="card"><h2>By tool</h2><div class="sub">where the savings come from</div>'
         f'<table style="margin-top:8px"><thead><tr><th>Tool</th><th class="r">Calls</th><th class="r">Returned</th><th class="r">Baseline</th><th class="r">Saved</th></tr></thead>'
