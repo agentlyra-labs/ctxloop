@@ -88,3 +88,18 @@ def summarize(records: list[dict], price_per_mtok: float = 3.0, sources: set[str
 
 def now() -> float:
     return time.time()
+
+
+def summarize_memory(records: list[dict], sources: set[str] | None = None) -> dict:
+    rows = [r for r in records if r.get("kind") == "memory"
+            and (sources is None or r.get("source") in sources)]
+    return {
+        "attempts": len(rows),
+        "successful": sum(r.get("outcome") == "success" for r in rows),
+        "unavailable": sum(r.get("outcome") == "unavailable" for r in rows),
+        "rejected": sum(r.get("outcome") == "rejected" for r in rows),
+        "retrieved": sum(int(r.get("retrieved", 0)) for r in rows),
+        "included": sum(int(r.get("included", 0)) for r in rows),
+        "packs_with_memory": sum(int(r.get("included", 0)) > 0 for r in rows),
+        "tokens": sum(int(r.get("tokens", 0)) for r in rows),
+    }
