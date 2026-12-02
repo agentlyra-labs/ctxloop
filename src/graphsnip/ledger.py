@@ -101,5 +101,7 @@ def summarize_memory(records: list[dict], sources: set[str] | None = None) -> di
         "retrieved": sum(int(r.get("retrieved", 0)) for r in rows),
         "included": sum(int(r.get("included", 0)) for r in rows),
         "packs_with_memory": sum(int(r.get("included", 0)) > 0 for r in rows),
+        "skills_included": sum(int(r.get("skills_included", 0)) for r in rows),
+        "packs_with_skills": sum(int(r.get("skills_included", 0)) > 0 for r in rows),
         "tokens": sum(int(r.get("tokens", 0)) for r in rows),
     }

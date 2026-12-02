@@ -16,7 +16,7 @@ def test_memory_ledger_is_separate_from_savings(tmp_path):
     assert summarize(rows)["calls"] == 1
     assert summarize_memory(rows, {"agent"}) == {
         "attempts": 2, "successful": 1, "unavailable": 1, "rejected": 0,
-        "retrieved": 3, "included": 2, "packs_with_memory": 1, "tokens": 50,
+        "retrieved": 3, "included": 2, "packs_with_memory": 1, "skills_included": 0, "packs_with_skills": 0, "tokens": 50,
     }
 
 

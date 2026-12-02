@@ -437,6 +437,7 @@ def build_html(project: Project, graph_href: str) -> str:
         + _kpi("Retrieval attempts", n(mem["attempts"]), f'{mem["successful"]} successful')
         + _kpi("Packs with memory", n(mem["packs_with_memory"]))
         + _kpi("Memory inclusions", n(mem["included"]), f'{mem["retrieved"]} retrieved')
+        + _kpi("Approved skill inclusions", n(mem["skills_included"]), f'{mem["packs_with_skills"]} packs')
         + _kpi("Context overhead", n(mem["tokens"]), "Additional estimated tokens")
         + '</div><p class="sub">'
         + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p></section>'

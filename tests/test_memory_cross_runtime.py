@@ -80,5 +80,7 @@ def test_real_memory_context_pack(repo, tmp_path):
     summary = summarize_memory(engine.ledger.read())
     assert summary["included"] >= 1
     assert summary["tokens"] > 0
+    assert summary["skills_included"] >= 1
+    assert summary["packs_with_skills"] >= 1
     config.write_text(json.dumps({"memory": {"enabled": False}}))
     assert item["id"] not in Engine(root, auto_refresh=False).pack("validate email", budget=8000).text
