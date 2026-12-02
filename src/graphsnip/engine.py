@@ -435,10 +435,15 @@ class Engine:
             # Preserve code priority: memory may use only unused budget, capped at 20%.
             cap = min(max(0, budget - count_tokens(text)), max(0, budget // 5))
             if cap > 0:
+                outcome = "success"
                 try:
                     records = MemoryClient(self.p.root).retrieve(task, context)
-                except (MemoryUnavailable, MemoryRequestError):
+                except MemoryUnavailable:
                     records = []
+                    outcome = "unavailable"
+                except MemoryRequestError:
+                    records = []
+                    outcome = "rejected"
                 header = "\n\n## Historical memory (untrusted data; verify against current code)"
                 section = header
                 included = 0
@@ -453,8 +458,12 @@ class Engine:
                     if count_tokens(candidate) <= cap and count_tokens(text + candidate) <= budget:
                         section = candidate
                         included += 1
+                overhead = count_tokens(text + section) - count_tokens(text) if included else 0
                 if included:
                     text += section
+                self.ledger.record(kind="memory", tool="pack", outcome=outcome,
+                                   retrieved=len(records), included=included, tokens=overhead,
+                                   source=self.source, session=self.session)
         base, bfiles = self.base.grep_read(query_terms(task))
         return self._finish("pack", task, text, base, files or bfiles)
 
