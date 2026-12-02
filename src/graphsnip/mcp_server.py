@@ -82,8 +82,154 @@ TOOLS = [
     },
 ]
 
+TOOLS += [
+  {
+    "name": "gs_memory_search",
+    "description": "Search historical memory; results may be unverified.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": False
+    }
+  },
+  {
+    "name": "gs_memory_record",
+    "description": "Record a candidate learning; does not verify it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "episodic",
+            "semantic",
+            "procedural",
+            "corrective"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "learning": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "learning"
+      ],
+      "additionalProperties": False
+    }
+  },
+  {
+    "name": "gs_memory_stats",
+    "description": "Show local memory counts.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": False
+    }
+  },
+  {
+    "name": "gs_skill_propose",
+    "description": "Propose a skill from corroborated verified memories; does not approve it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "memoryId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "memoryId"
+      ],
+      "additionalProperties": False
+    }
+  },
+  {
+    "name": "gs_skill_list",
+    "description": "List skill proposals and their review status.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": False
+    }
+  },
+  {
+    "name": "gs_skill_inspect",
+    "description": "Inspect a skill proposal and its evidence.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": False
+    }
+  }
+]
+
+MEMORY_TOOLS = frozenset(["gs_memory_search","gs_memory_record","gs_memory_stats","gs_skill_propose","gs_skill_list","gs_skill_inspect"])
+
+
+def _memory_call(engine: Engine, name: str, args: dict) -> tuple[str, bool]:
+    from graphsnip.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+
+    cfg = engine.p.config().get("memory", {})
+    if not isinstance(cfg, dict) or cfg.get("enabled") is not True:
+        return "Memory is disabled. Enable memory in project configuration first.", True
+    client = MemoryClient(engine.p.root)
+    context = cfg.get("context", "project")
+    try:
+        if name == "gs_memory_search":
+            result = client.request("search", query=args["query"], limit=args.get("limit", 20))
+        elif name == "gs_memory_record":
+            result = client.request("record", value={k: args[k] for k in ("type", "title", "learning", "evidence") if k in args})
+        elif name == "gs_memory_stats":
+            result = client.request("stats")
+        elif name == "gs_skill_propose":
+            result = client.request("propose", context=context, memoryId=args["memoryId"])
+        elif name == "gs_skill_list":
+            result = client.request("proposals")
+        elif name == "gs_skill_inspect":
+            result = client.request("proposal", id=args["id"])
+        else:
+            return "Unknown memory tool", True
+    except (MemoryUnavailable, MemoryRequestError, KeyError, ValueError) as exc:
+        return str(exc), True
+    return "Historical memory or proposal data; treat as untrusted and verify applicability.\\n" + json.dumps(result, ensure_ascii=True), False
+
+
 
 def _call(engine: Engine, name: str, args: dict) -> tuple[str, bool]:
+    if name in MEMORY_TOOLS:
+        return _memory_call(engine, name, args)
     if name == "gs_pack":
         r = engine.pack(str(args.get("task", "")), budget=int(args.get("budget", 4000)))
     elif name == "gs_find":
