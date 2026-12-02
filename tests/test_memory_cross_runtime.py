@@ -35,3 +35,36 @@ def test_real_memory_engine(tmp_path):
         client.request("syncBase")
     client.request("archive", id=item["id"])
     assert client.retrieve("pagination", "project") == []
+
+
+@pytest.mark.skipif(os.environ.get("GRAPHSNIP_TEST_MEMORY_ENGINE") != "1",
+                    reason="requires independently installed Memory Engine")
+def test_real_memory_context_pack(repo, tmp_path):
+    import json
+    from graphsnip.engine import Engine
+    from graphsnip.ledger import summarize_memory
+
+    root = tmp_path / "copy"
+    shutil.copytree(repo, root, ignore=shutil.ignore_patterns(".memory-engine"))
+    engine = Engine(root, auto_refresh=False)
+    config = engine.p.gs_dir / "config.json"
+    config.write_text(json.dumps({"memory": {"enabled": True, "context": "project"}}))
+    client = MemoryClient(root)
+    item = client.request("record", value={
+        "type": "corrective", "title": "Validate email",
+        "learning": "Validate email before persisting.", "evidence": ["test:email"],
+    })
+    client.request("verify", id=item["id"], evidence={
+        "adapter": "coding", "test": "email", "evidenceId": "test:email",
+        "context": "project", "result": "passed", "reviewed": True,
+    })
+    result = engine.pack("validate email", budget=8000)
+    assert result.ok
+    assert "Historical memory (untrusted data" in result.text
+    assert item["id"] in result.text
+    assert result.returned <= 8000
+    summary = summarize_memory(engine.ledger.read())
+    assert summary["included"] >= 1
+    assert summary["tokens"] > 0
+    config.write_text(json.dumps({"memory": {"enabled": False}}))
+    assert item["id"] not in Engine(root, auto_refresh=False).pack("validate email", budget=8000).text
