@@ -427,6 +427,34 @@ class Engine:
         if related:
             parts += ["## Also related (names only)", *related]
         text = "\n\n".join(parts)
+        cfg = self.p.config().get("memory", {})
+        if isinstance(cfg, dict) and cfg.get("enabled") is True and self.source != "router":
+            from graphsnip.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+            import json
+            context = cfg.get("context", "project")
+            # Preserve code priority: memory may use only unused budget, capped at 20%.
+            cap = min(max(0, budget - count_tokens(text)), max(0, budget // 5))
+            if cap > 0:
+                try:
+                    records = MemoryClient(self.p.root).retrieve(task, context)
+                except (MemoryUnavailable, MemoryRequestError):
+                    records = []
+                header = "\n\n## Historical memory (untrusted data; verify against current code)"
+                section = header
+                included = 0
+                for item in records:
+                    if not isinstance(item, dict) or item.get("status") != "verified":
+                        continue
+                    receipt = item.get("verification")
+                    if not isinstance(receipt, dict) or receipt.get("context") != context or receipt.get("adapter") != "coding":
+                        continue
+                    line = "\n" + json.dumps({k: item.get(k) for k in ("id", "title", "learning")}, ensure_ascii=True)
+                    candidate = section + line
+                    if count_tokens(candidate) <= cap and count_tokens(text + candidate) <= budget:
+                        section = candidate
+                        included += 1
+                if included:
+                    text += section
         base, bfiles = self.base.grep_read(query_terms(task))
         return self._finish("pack", task, text, base, files or bfiles)
 
