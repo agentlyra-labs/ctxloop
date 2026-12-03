@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "graphsnip"
-version = "0.2.1"
+version = "0.3.0"
 description = "Token-saving layer on top of Graphify: symbol-level code slicing, context packs, a savings ledger with an honest baseline, hooks and MCP for Claude Code, Copilot and Codex."
 readme = "README.md"
 license = "Apache-2.0"
@@ -24,7 +24,7 @@ dev = ["pytest>=8"]
 graphsnip = "graphsnip.cli:main"
 
 [project.urls]
-Repository = "https://github.com/naubadnithin7/codegraf"
+Repository = "https://github.com/naubadnithinkumar/graphsnip"
 
 [tool.setuptools.packages.find]
 where = ["src"]
