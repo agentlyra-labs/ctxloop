@@ -272,6 +272,7 @@ html{scroll-behavior:smooth}.flow{display:flex;flex-wrap:wrap;align-items:center
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}.tab{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}.tp[hidden]{display:none}@media(max-width:900px){.two{grid-template-columns:1fr!important}}
 footer{color:var(--mut);font-size:12.5px;margin-top:26px}
+.views>[hidden],details[hidden]{display:none!important}.nav a[aria-current=page]{background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand);font-weight:650;border-color:transparent}.nav-icon{display:inline-block;width:23px;font-size:17px}.record-search{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;margin:12px 0}.views #memory .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .record{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px;background:var(--bg);border-radius:8px}
 @media(min-width:1100px){.wrap{max-width:1500px;padding-left:220px;position:relative}.nav{position:fixed;left:max(12px,calc((100vw - 1500px)/2 + 12px));top:24px;width:185px;display:flex;flex-direction:column;gap:7px;margin:0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}.nav a{border-radius:7px;padding:8px 10px}}
 """
@@ -476,6 +477,56 @@ def _memory_evaluation(project):
             + '<div style="overflow:auto"><table><thead><tr><th>Arm</th><th>Input</th><th>Output</th><th>Pass rate</th><th>Latency ms</th><th>Cost USD</th></tr></thead><tbody>'
             + rows + '</tbody></table></div><p class="sub">' + e(report["note"]) + '</p>')
 
+
+def _memory_curve(recs):
+    days = {}
+    for row in recs:
+        if row.get("kind") != "memory" or row.get("source") not in {"agent", "cli", "shell"}:
+            continue
+        day = str(row.get("ts", ""))[:10]
+        if len(day) == 10:
+            days[day] = days.get(day, 0) + int(row.get("included", 0))
+    points = sorted(days.items())[-30:]
+    if not points:
+        return '<p class="sub">No memory usage recorded yet.</p>'
+    peak = max(1, max(v for _, v in points))
+    coords = [(45 + 650*i/max(1,len(points)-1), 180-150*v/peak) for i,(_,v) in enumerate(points)]
+    line = " ".join(f"{x:.1f},{y:.1f}" for x,y in coords)
+    grid = "".join(f'<line x1="45" x2="695" y1="{y}" y2="{y}" class="grid"/>' for y in (30,80,130,180))
+    dots = "".join(f'<circle cx="{x}" cy="{y}" r="4" fill="var(--brand)"><title>{e(day)}: {v} inclusions</title></circle>' for (x,y),(day,v) in zip(coords,points))
+    return ('<div class="card"><h2>Memory utilization over time</h2><p class="sub">Daily memory inclusions · latest 30 recorded days</p>'
+            f'<svg class="chart" viewBox="0 0 740 215" role="img" aria-label="Daily memory inclusions">{grid}'
+            f'<text x="4" y="34" class="axis">{peak}</text><text x="4" y="184" class="axis">0</text>'
+            f'<polygon points="45,180 {line} {coords[-1][0]},180" class="area"/><polyline points="{line}" class="l-ret" fill="none"/>{dots}'
+            f'<text x="45" y="205" class="axis">{e(points[0][0])}</text><text x="695" y="205" text-anchor="end" class="axis">{e(points[-1][0])}</text></svg></div>')
+
+
+APP_JS = """<script>
+(function(){
+ const nav=document.querySelector('.nav'), main=document.querySelector('.views');
+ if(!nav||!main)return;
+ const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],skills:['skills'],evaluations:['evaluations','ab','benchmark']};
+ const links=Array.from(nav.querySelectorAll('a'));
+ function show(){
+  const hash=location.hash.slice(1)||'top';
+  const key=Object.keys(groups).find(k=>groups[k].includes(hash))||'top';
+  Array.from(main.children).forEach(el=>{el.hidden=!groups[key].includes(el.id);});
+  links.forEach(a=>{if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  window.scrollTo(0,0);
+ }
+ window.addEventListener('hashchange',show);show();
+ ['memory','skills'].forEach(id=>{
+  const panel=document.getElementById(id);if(!panel)return;
+  const records=Array.from(panel.querySelectorAll('details')).filter(d=>d.querySelector('.record'));
+  if(!records.length)return;
+  const input=document.createElement('input');input.type='search';input.placeholder='Search '+(id==='memory'?'memories':'skills');input.setAttribute('aria-label',input.placeholder);input.className='record-search';
+  records[0].before(input);
+  input.addEventListener('input',()=>{const q=input.value.toLowerCase();records.forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(q);});});
+ });
+})();
+</script>"""
+
+
 def build_html(project: Project, graph_href: str, include_details: bool = True) -> str:
     cfg = project.config()
     price = float(cfg.get("price_per_mtok", 3.0))
@@ -493,7 +544,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         + _kpi("Approved skill inclusions", n(mem["skills_included"]), f'{mem["packs_with_skills"]} packs')
         + _kpi("Context overhead", n(mem["tokens"]), "Additional estimated tokens")
         + '</div><p class="sub">'
-        + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p>' + inventory + '</section>'
+        + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p>' + _memory_curve(recs) + inventory + '</section>'
     )
     bench_s = _ledger.summarize(recs, price, sources={"bench"})
     bench = None
@@ -641,10 +692,10 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<title>graphsnip dashboard</title><style>{CSS}</style></head><body><div class="wrap">'
             f'<header><div class="brand"><div class="logo">cg</div><div><h1>graphsnip <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}</div></header>'
-            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top">Overview</a><a href="#graph">Knowledge Graph</a><a href="#tokens">Token Analytics</a><a href="#routing">Model Routing</a><a href="#memory">Memory Engine</a><a href="#skills">Skills Library</a><a href="#evaluations">Evaluations</a><a href="#ab">Measured A/B</a>{nav_sem}<a href="#method">Method</a></nav>'
-            f'<div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
+            f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>graphsnip is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; graphsnip adds symbol-level retrieval, '
-            f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}</body></html>')
+            f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}</body></html>')
 
 
 _VIS_VERSION = "9.1.6"
