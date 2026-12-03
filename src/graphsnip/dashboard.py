@@ -272,6 +272,8 @@ html{scroll-behavior:smooth}.flow{display:flex;flex-wrap:wrap;align-items:center
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}.tab{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}.tp[hidden]{display:none}@media(max-width:900px){.two{grid-template-columns:1fr!important}}
 footer{color:var(--mut);font-size:12.5px;margin-top:26px}
+.record{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px;background:var(--bg);border-radius:8px}
+@media(min-width:1100px){.wrap{max-width:1500px;padding-left:220px;position:relative}.nav{position:fixed;left:max(12px,calc((100vw - 1500px)/2 + 12px));top:24px;width:185px;display:flex;flex-direction:column;gap:7px;margin:0;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}.nav a{border-radius:7px;padding:8px 10px}}
 """
 
 
@@ -424,14 +426,65 @@ def _fold_inner(title: str, body: str) -> str:
     return f'<details style="margin-top:12px"><summary>{e(title)}</summary><div style="margin-top:8px">{body}</div></details>'
 
 
-def build_html(project: Project, graph_href: str) -> str:
+
+def _memory_library(project, cfg, include_details):
+    if not isinstance(cfg, dict) or cfg.get("enabled") is not True:
+        return "<p>Memory disabled.</p>", "<p>Enable memory to inspect skills.</p>"
+    if not include_details:
+        return "<p>Private records omitted from bundle.</p>", "<p>Private skills omitted from bundle.</p>"
+    if not (project.root / ".memory-engine" / "memory" / "memory.db").is_file():
+        return "<p>No local memory database yet.</p>", "<p>No local skills yet.</p>"
+    from graphsnip.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+    client = MemoryClient(project.root)
+    try:
+        stats = client.request("stats")
+        records = client.request("list", limit=100)
+        proposals = client.request("proposals")
+        eligible = {p["id"] for p in client.request("approvedSkills", context=cfg.get("context", "project"))}
+        def detail(title, record):
+            return '<details><summary>' + e(title) + '</summary><pre class="record">' + e(json.dumps(record, ensure_ascii=False, indent=2)) + '</pre></details>'
+        counts = '<div class="grid4">' + ''.join(_kpi(k.title(), n(stats.get(k, 0))) for k in ("candidate", "verified", "archived")) + '</div>'
+        memory = counts + '<p class="sub">Latest 100 records at most; historical data is untrusted.</p>' + ''.join(detail(str(r.get("title", "")) + " · " + str(r.get("status", "")), r) for r in records)
+        skills = '<div class="grid4">' + _kpi("Listed proposals", n(len(proposals))) + _kpi("Eligible in current context", n(len(eligible))) + '</div>'
+        skills += '<p class="sub">Latest 100 proposals at most. Expand for Markdown, sources and approval evidence.</p>'
+        for p in proposals:
+            status = p.get("status", "")
+            if status == "approved":
+                status = "Eligible" if p.get("id") in eligible else "Not eligible in current context / snapshot"
+            skills += detail(str(p.get("title", "")) + " · " + str(status), p)
+        return memory, skills
+    except (MemoryUnavailable, MemoryRequestError, TypeError, KeyError, ValueError, AttributeError):
+        return "<p>Memory inventory unavailable.</p>", "<p>Skill inventory unavailable.</p>"
+
+
+def _memory_evaluation(project):
+    path = project.gs_dir / "memory-eval.jsonl"
+    if not path.is_file():
+        return '<p class="sub">No four-arm results yet. Place externally measured trials in <code>.graphsnip/memory-eval.jsonl</code>. See docs/memory-evaluation.md.</p>'
+    try:
+        from graphsnip.memory_eval import evaluate
+        if path.stat().st_size > 10_000_000:
+            raise ValueError("too large")
+        report = evaluate([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()])
+    except (OSError, ValueError, KeyError, TypeError):
+        return '<p>Invalid or incomplete matched evaluation results.</p>'
+    arms = report["arms"]
+    rows = ''.join(f'<tr><td>{e(k)}</td><td>{n(v["input_tokens"])}</td><td>{n(v["output_tokens"])}</td><td>{v["pass_rate"]:.1%}</td><td>{n(v["latency_ms"])}</td><td>{_usd(v["cost_usd"])}</td></tr>' for k,v in arms.items())
+    delta = sum(arms["graph"][k] - arms["combined"][k] for k in ("input_tokens", "output_tokens"))
+    return (f'<p class="sub">{n(report["matched_trials"])} matched trials · mean per run · externally supplied measurements</p>'
+            + _kpi("Incremental memory token difference", n(delta), "Graph-only minus combined; negative means more tokens")
+            + '<div style="overflow:auto"><table><thead><tr><th>Arm</th><th>Input</th><th>Output</th><th>Pass rate</th><th>Latency ms</th><th>Cost USD</th></tr></thead><tbody>'
+            + rows + '</tbody></table></div><p class="sub">' + e(report["note"]) + '</p>')
+
+def build_html(project: Project, graph_href: str, include_details: bool = True) -> str:
     cfg = project.config()
     price = float(cfg.get("price_per_mtok", 3.0))
     recs = _ledger.Ledger(project.gs_dir).read()
     live = _ledger.summarize(recs, price, sources={"agent", "cli", "shell"})
     mem = _ledger.summarize_memory(recs, sources={"agent", "cli", "shell"})
+    inventory, skills = _memory_library(project, cfg.get("memory"), include_details)
     memory_card = (
-        '<section class="card"><h2>Memory usage</h2>'
+        '<section class="card" id="memory"><h2>Memory Engine</h2>'
         '<p class="sub">Observed retrieval and context overhead, not causal token savings.</p>'
         '<div class="grid4">'
         + _kpi("Retrieval attempts", n(mem["attempts"]), f'{mem["successful"]} successful')
@@ -440,7 +493,7 @@ def build_html(project: Project, graph_href: str) -> str:
         + _kpi("Approved skill inclusions", n(mem["skills_included"]), f'{mem["packs_with_skills"]} packs')
         + _kpi("Context overhead", n(mem["tokens"]), "Additional estimated tokens")
         + '</div><p class="sub">'
-        + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p></section>'
+        + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p>' + inventory + '</section>'
     )
     bench_s = _ledger.summarize(recs, price, sources={"bench"})
     bench = None
@@ -512,8 +565,7 @@ def build_html(project: Project, graph_href: str) -> str:
         f'<td class="r">{n(v["baseline"])}</td><td class="r">{(100 * (v["baseline"] - v["returned"]) / v["baseline"]) if v["baseline"] else 0:.0f}%</td></tr>'
         for tool, v in sorted(by_tool.items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])))
     sections.append(
-        f"{memory_card}"
-        f'<div class="two" style="grid-template-columns:1.5fr 1fr">{_chart_card(head, head_label, bench)}'
+        f'<div id="tokens" class="two" style="grid-template-columns:1.5fr 1fr">{_chart_card(head, head_label, bench)}'
         f'<section class="card"><h2>By tool</h2><div class="sub">where the savings come from</div>'
         f'<table style="margin-top:8px"><thead><tr><th>Tool</th><th class="r">Calls</th><th class="r">Returned</th><th class="r">Baseline</th><th class="r">Saved</th></tr></thead>'
         f'<tbody>{rows or "<tr><td colspan=5 class=muted>No calls recorded yet.</td></tr>"}</tbody></table>'
@@ -569,6 +621,9 @@ def build_html(project: Project, graph_href: str) -> str:
     if rc:
         sections.insert(3, rc)
     sections.append(graph_card)
+    sections.append(memory_card)
+    sections.append('<section class="card" id="skills"><h2>Skills Library</h2>' + skills + '</section>')
+    sections.append('<section class="card" id="evaluations"><h2>Memory effectiveness evaluation</h2>' + _memory_evaluation(project) + '</section>')
 
     sections.append(
         '<section class="card fold" id="method"><details><summary>How these numbers are measured</summary>'
@@ -586,7 +641,7 @@ def build_html(project: Project, graph_href: str) -> str:
             f'<title>graphsnip dashboard</title><style>{CSS}</style></head><body><div class="wrap">'
             f'<header><div class="brand"><div class="logo">cg</div><div><h1>graphsnip <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}</div></header>'
-            f'<nav class="nav"><a href="#top">Savings</a><a href="#routing">Model routing</a><a href="#ab">Measured A/B</a>{nav_sem}<a href="#recent">Recent calls</a><a href="#benchmark">Benchmark</a><a href="#graph">Graph</a><a href="#method">Method</a></nav>'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top">Overview</a><a href="#graph">Knowledge Graph</a><a href="#tokens">Token Analytics</a><a href="#routing">Model Routing</a><a href="#memory">Memory Engine</a><a href="#skills">Skills Library</a><a href="#evaluations">Evaluations</a><a href="#ab">Measured A/B</a>{nav_sem}<a href="#method">Method</a></nav>'
             f'<div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}'
             f'<footer>graphsnip is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; graphsnip adds symbol-level retrieval, '
             f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}</body></html>')
@@ -655,5 +710,5 @@ def write_dashboard(project: Project, bundle: str | None = None) -> Path:
 
         sys.stderr.write("[graphsnip] note: could not cache vis-network; graph.html will need internet to render.\n")
     out = out_dir / "dashboard.html"
-    out.write_text(build_html(project, "graph.html"), encoding="utf-8")
+    out.write_text(build_html(project, "graph.html", include_details=bundle is None), encoding="utf-8")
     return out
