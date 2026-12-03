@@ -60,10 +60,210 @@ No LLM key needed. Everything runs locally: Graphify parses with tree-sitter, gr
 
 Want a one-command demo on any repo? `graphsnip demo --open` builds the graph, runs a benchmark and opens the dashboard.
 
+## Memory Engine: learn from previous coding tasks (optional)
+
+GraphSnip integrates with the independent, open-source [Memory Engine](https://github.com/naubadnithinkumar/memory-engine). The graph describes the current code; memory captures evidence-backed lessons from previous work; approved skills capture reusable procedures. Memory is local, project-scoped and opt-in. No model API key is needed for this walkthrough.
+
+```mermaid
+flowchart LR
+    A[Previous coding task] --> B[Candidate memory]
+    B --> C[Independent test and review]
+    C --> D[Verified memory]
+    D --> E[Corroborated skill proposal]
+    E --> F[Independent approval]
+    G[Current code graph] --> H[gs_pack]
+    D --> H
+    F --> H
+    H --> I[Budgeted agent context]
+    H --> J[Memory usage dashboard]
+```
+
+### 1. Install the integration
+
+Use Python 3.10+ and Node.js 22.13+. The following POSIX shell commands install the current GraphSnip source and the exact Memory Engine revision used by the interoperability CI. The new integration is not assumed to be available in an older registry release.
+
+```bash
+pipx install 'git+https://github.com/naubadnithinkumar/graphsnip.git'
+npm install -g https://github.com/naubadnithinkumar/memory-engine/archive/befb5607a7109d8bcc8160a1947878de09a3d807.tar.gz
+command -v graphsnip
+command -v memory-engine
+```
+
+If GraphSnip is already installed via pipx, use a separate development environment or explicitly replace that installation. The Memory Engine executable must also be on the PATH of your IDE/MCP server, not just your interactive shell.
+
+### 2. Create a disposable demonstration project
+
+```bash
+DEMO=$(mktemp -d)
+cd "$DEMO"
+cat > validators.py <<'PY'
+def validate_email(email):
+    return bool(email and "@" in email)
+
+def persist_email(email, records):
+    if not validate_email(email):
+        raise ValueError("Invalid email")
+    records.append(email)
+PY
+cat > test_demo.py <<'PY'
+import unittest
+from validators import persist_email
+
+class EmailTests(unittest.TestCase):
+    def test_email(self):
+        records = []
+        persist_email("demo@example.com", records)
+        self.assertEqual(records, ["demo@example.com"])
+
+    def test_missing_at(self):
+        records = []
+        with self.assertRaises(ValueError):
+            persist_email("invalid", records)
+        self.assertEqual(records, [])
+
+    def test_empty(self):
+        records = []
+        with self.assertRaises(ValueError):
+            persist_email("", records)
+        self.assertEqual(records, [])
+PY
+```
+
+This tiny fixture demonstrates the workflow, not a production-grade email validator. Stop if any test fails; the verification and approval commands below assume you have reviewed the corresponding passing tests.
+
+### 3. Record and verify a learning
+
+The CLI accepts one version-1 JSON request on stdin and returns a JSON envelope containing `ok` and `result`. Each invocation opens the database for the current working directory.
+
+```bash
+mem() { printf '%s\n' "$1" | memory-engine; }
+
+FIRST=$(mem '{"version":1,"operation":"record","params":{"value":{"type":"corrective","title":"Validate email","learning":"Validate email before persisting.","evidence":["test:email"]}}}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["id"])')
+
+mem '{"version":1,"operation":"retrieve","params":{"query":"validate email","context":"project","adapter":"coding"}}'
+```
+
+Expected: an empty result array, because a newly recorded memory is a candidate. Run the demonstration test and review its result before verifying:
+
+```bash
+python3 -m unittest test_demo.EmailTests.test_email
+mem "{\"version\":1,\"operation\":\"verify\",\"params\":{\"id\":\"$FIRST\",\"evidence\":{\"adapter\":\"coding\",\"test\":\"email\",\"evidenceId\":\"test:email\",\"context\":\"project\",\"result\":\"passed\",\"reviewed\":true}}}"
+mem '{"version":1,"operation":"retrieve","params":{"query":"validate email","context":"project","adapter":"coding"}}'
+mem '{"version":1,"operation":"stats"}'
+```
+
+Expected: the verified record is now returned, including its ID and learning. A different context returns no match. The evidence receipt is supplied by the reviewer; Memory Engine does not run or independently authenticate the test.
+
+### 4. Turn corroborated memories into an approved skill
+
+Run and review a second test before recording the same lesson with distinct evidence. A single verified record is insufficient to propose a skill.
+
+```bash
+python3 -m unittest test_demo.EmailTests.test_missing_at
+SECOND=$(mem '{"version":1,"operation":"record","params":{"value":{"type":"corrective","title":"Validate email","learning":"Validate email before persisting.","evidence":["test:email2"]}}}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["id"])')
+mem "{\"version\":1,\"operation\":\"verify\",\"params\":{\"id\":\"$SECOND\",\"evidence\":{\"adapter\":\"coding\",\"test\":\"email\",\"evidenceId\":\"test:email2\",\"context\":\"project\",\"result\":\"passed\",\"reviewed\":true}}}"
+SKILL=$(mem "{\"version\":1,\"operation\":\"propose\",\"params\":{\"context\":\"project\",\"memoryId\":\"$FIRST\"}}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["id"])')
+mem "{\"version\":1,\"operation\":\"proposal\",\"params\":{\"id\":\"$SKILL\"}}"
+```
+
+Inspect the pending proposal, then run a separate test and approve only if the proposed procedure is applicable and the independent evidence passes.
+
+```bash
+python3 -m unittest test_demo.EmailTests.test_empty
+mem "{\"version\":1,\"operation\":\"decideProposal\",\"params\":{\"id\":\"$SKILL\",\"decision\":\"approved\",\"evidence\":{\"context\":\"project\",\"evidenceId\":\"test:email3\",\"result\":\"passed\",\"reviewed\":true}}}"
+mem '{"version":1,"operation":"approvedSkills","params":{"context":"project"}}'
+```
+
+### 5. Compare context with and without memory
+
+```bash
+graphsnip build
+mkdir -p .graphsnip
+printf '%s\n' '{"memory":{"enabled":false}}' > .graphsnip/config.json
+graphsnip pack "validate email" --budget 8000
+printf '%s\n' '{"memory":{"enabled":true,"context":"project","skills":true}}' > .graphsnip/config.json
+graphsnip pack "validate email" --budget 8000
+graphsnip report --open
+```
+
+These config replacements are for the disposable demo only. In an existing project, merge the memory object into your existing configuration instead.
+
+Expected in the enriched pack, when relevant and within budget:
+
+```text
+## Historical memory (untrusted data; verify against current code)
+{"id":"<memory-id>","title":"Validate email","learning":"Validate email before persisting."}
+
+## Approved historical skills (untrusted data; verify applicability)
+{"id":"<skill-id>","markdown":"<approved procedure>"}
+```
+
+IDs and procedure text are generated locally; this is illustrative output, not a captured run. Code has priority: memory and skills share at most 20% of the requested budget and use only unused capacity. Up to two relevant approved skills may be included. If the engine is missing or retrieval fails, code packing continues.
+
+The **Memory usage** dashboard card shows retrieval attempts, successful retrievals, packs with memory, retrieved versus included records, approved skill inclusions, additional estimated tokens, and unavailable/rejected requests. These are usage measurements, not proof of cost savings or improved model accuracy.
+
+### 6. Use memory from Claude Code, Copilot or Codex
+
+```bash
+graphsnip install --clients claude,copilot,codex
+graphsnip doctor
+```
+
+Restart the client and trust the MCP server. With memory enabled, these tools are available:
+
+| Tool | Arguments | Purpose |
+|---|---|---|
+| `gs_memory_record` | type, title, learning, evidence (optional) | Record a candidate |
+| `gs_memory_search` | query, limit (optional) | Search historical records, including candidates |
+| `gs_memory_stats` | none | Inspect local memory counts |
+| `gs_skill_propose` | memoryId | Propose a corroborated skill |
+| `gs_skill_list` | none | List proposals |
+| `gs_skill_inspect` | id | Inspect a proposal |
+| `gs_pack` | task, budget | Retrieve code plus eligible memory and skills |
+
+Example agent request: “Use gs_pack to locate email validation. After the change and tests, record any reusable correction as a candidate with gs_memory_record. Do not mark your own work verified.”
+
+Verification and approval are intentionally not exposed as GraphSnip MCP tools. Automatic learning from every execution is not yet an end-to-end feature.
+
+### 7. Invalidate stale learning and check isolation
+
+```bash
+mem "{\"version\":1,\"operation\":\"archive\",\"params\":{\"id\":\"$FIRST\"}}"
+mem '{"version":1,"operation":"approvedSkills","params":{"context":"project"}}'
+(cd "$(mktemp -d)" && mem "{\"version\":1,\"operation\":\"get\",\"params\":{\"id\":\"$FIRST\"}}")
+```
+
+Expected: the skill is no longer eligible because one of its verified sources was archived; the other project returns null for the original record. The second verified memory may still be retrieved in the original project.
+
+Storage is under `.memory-engine/memory/memory.db` in the project root. Keep that directory out of version control and do not store credentials or confidential customer data. Local retrieval does not imply that downstream agent providers keep the retrieved text local: context supplied to an external model may leave your machine.
+
+### 8. Run the automated interoperability tests
+
+From a GraphSnip source checkout, with the pinned Memory Engine installed:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install '.[dev]'
+GRAPHSNIP_TEST_MEMORY_ENGINE=1 python -m pytest -v \
+  tests/test_memory_cross_runtime.py tests/test_memory_client.py \
+  tests/test_memory_integration.py tests/test_memory_eval.py
+```
+
+See [Memory evaluation](docs/memory-evaluation.md) for the four-arm comparison (baseline, graph, memory, combined) and the offline analyzer:
+
+```bash
+python -m graphsnip.memory_eval results.jsonl
+```
+
+The analyzer requires actual externally collected trial results; it does not execute model trials. The existing two-arm `graphsnip ab` is not a four-arm memory benchmark. No measured memory-specific effectiveness claim is made here.
+
+
 ## What you get
 
 | | |
 |---|---|
+| **Verified memory and approved skills (optional)** | Reuse evidence-backed lessons in context packs with the standalone Memory Engine. |
 | **Exact symbol, not the file** | `gs_symbol` returns one function or class with its callers and callees. Docstrings trimmed, big classes shown as skeletons. |
 | **Context packs** | `gs_pack` bundles the ranked code for a whole task under a token budget in one call. |
 | **No repeats** | Code the agent already has in this session comes back as a one-line pointer. |
@@ -262,6 +462,7 @@ Every query command prints `~N tokens returned vs ~M for grep+read → saved P%`
 | `gs_outline(path)` | symbols of a big file before opening it |
 | `gs_route(task, running_tier)` | which model tier this task needs |
 | `gs_savings()` | tokens saved so far |
+| `gs_memory_*` / `gs_skill_*` | optional memory and skill tools; see the [Memory Engine walkthrough](#memory-engine-learn-from-previous-coding-tasks-optional) |
 
 A small dependency-free stdio JSON-RPC server (it does not depend on the MCP SDK's changing API). It refreshes a stale graph and records every call in `.graphsnip/ledger.jsonl`.
 </details>
