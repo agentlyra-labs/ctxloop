@@ -139,6 +139,10 @@ def test_dashboard_renders_and_escapes(repo):
     h = build_html(p, "graph.html")
     assert "Tokens saved" in h and "four approaches" in h and "<script>alert(1)" not in h and "&lt;script&gt;" in h
     assert 'data-report-theme="terminal"' in h
+    assert 'id="theme-toggle"' in h
+    assert 'data-color-theme="light"' in h
+    assert "--bg:#f4f6f2" in h
+    assert "ctxloop-report-theme" in h
     assert "<title>CtxLoop · Intelligence Report</title>" in h
     assert "--bg:#090f0d" in h and "--brand:#63e58e" in h
     out = write_dashboard(p, bundle=str(repo / "bundle"))
