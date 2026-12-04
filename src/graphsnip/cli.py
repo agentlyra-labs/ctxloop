@@ -469,10 +469,10 @@ def cmd_doctor(a) -> int:
     return 0 if ok else 1
 
 
-def main(argv=None) -> int:
+def main(argv=None, *, prog="graphsnip") -> int:
     common = _common()
-    ap = argparse.ArgumentParser(prog="graphsnip", description="Token-saving layer on top of Graphify.")
-    ap.add_argument("--version", action="version", version=f"graphsnip {__version__}")
+    ap = argparse.ArgumentParser(prog=prog, description="Token-saving layer on top of Graphify.")
+    ap.add_argument("--version", action="version", version=f"{prog} {__version__}")
     sub = ap.add_subparsers(dest="cmd")
 
     def add(name, fn, help_, **kw):

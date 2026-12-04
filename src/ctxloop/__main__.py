@@ -1,4 +1,4 @@
-from graphsnip.cli import main
+from ctxloop import main
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
