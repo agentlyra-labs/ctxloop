@@ -138,6 +138,9 @@ def test_dashboard_renders_and_escapes(repo):
     run_bench(str(repo), str(repo / "t2.json"))
     h = build_html(p, "graph.html")
     assert "Tokens saved" in h and "four approaches" in h and "<script>alert(1)" not in h and "&lt;script&gt;" in h
+    assert 'data-report-theme="terminal"' in h
+    assert "<title>CtxLoop · Intelligence Report</title>" in h
+    assert "--bg:#090f0d" in h and "--brand:#63e58e" in h
     out = write_dashboard(p, bundle=str(repo / "bundle"))
     assert out.exists() and (repo / "bundle" / "graph.html").exists()
 
