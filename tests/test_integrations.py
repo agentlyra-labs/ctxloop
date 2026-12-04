@@ -340,7 +340,14 @@ def test_probe_reports_a_working_and_a_broken_server(tmp_path):
 
     (tmp_path / "a.py").write_text("def f():\n    return 1\n")
     ok = probe_mcp(sys.executable, ["-m", "graphsnip", "serve", "--root", "."], str(tmp_path))
-    assert ok["ok"] and "gs_pack" in ok["tools"] and len(ok["tools"]) == 7
+    assert ok["ok"]
+    assert set(ok["tools"]) == {
+        "gs_pack", "gs_find", "gs_symbol", "gs_impact", "gs_outline",
+        "gs_route", "gs_savings", "gs_memory_search", "gs_memory_record",
+        "gs_memory_stats", "gs_skill_propose", "gs_skill_list", "gs_skill_inspect",
+    }
+    renamed = probe_mcp(sys.executable, ["-m", "ctxloop", "serve", "--root", "."], str(tmp_path))
+    assert renamed["ok"] and set(renamed["tools"]) == set(ok["tools"])
     bad = probe_mcp("/definitely/not/here/graphsnip", ["serve"], str(tmp_path))
     assert not bad["ok"] and "not found" in bad["error"]
     crash = probe_mcp(sys.executable, ["-c", "import sys; sys.stderr.write('boom: ImportError x'); sys.exit(1)"], str(tmp_path), timeout=5)
@@ -359,5 +366,5 @@ def test_doctor_probes_configured_servers(tmp_path, capsys):
     (tmp_path / ".vscode" / "mcp.json").write_text(json.dumps({"servers": {"graphsnip": {"type": "stdio", "command": "/nope/graphsnip", "args": ["serve"]}}}))
     cli.main(["doctor", "--root", str(tmp_path)])
     out = capsys.readouterr().out
-    assert "claude: the MCP server starts and lists 7 tools" in out
+    assert "claude: the MCP server starts and lists 13 tools" in out
     assert "copilot: the MCP server does NOT work" in out and "command not found" in out
