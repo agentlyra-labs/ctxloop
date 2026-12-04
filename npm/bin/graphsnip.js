@@ -24,6 +24,6 @@ for (const [cmd, a] of attempts) {
 console.error(
   "graphsnip needs Python 3.10+ with uv or pipx.\n" +
     "  Install one of:  pipx install ctxloop   |   uv tool install ctxloop\n" +
-    "  Docs: https://github.com/naubadnithinkumar/graphsnip"
+    "  Docs: https://github.com/naubadnithinkumar/ctxloop"
 );
 process.exit(127);

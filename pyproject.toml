@@ -25,7 +25,7 @@ ctxloop = "graphsnip.cli:main"
 graphsnip = "graphsnip.cli:main"
 
 [project.urls]
-Repository = "https://github.com/naubadnithinkumar/graphsnip"
+Repository = "https://github.com/naubadnithinkumar/ctxloop"
 
 [tool.setuptools.packages.find]
 where = ["src"]
