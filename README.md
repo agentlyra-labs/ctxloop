@@ -1,8 +1,6 @@
 <div align="center">
   <img src="assets/ctxloop.png" alt="CtxLoop terminal logo with infinity loop" width="750">
 
-# CtxLoop
-
 **UNDERSTAND / REMEMBER / OPTIMIZE**
 
 *Build context. Reuse intelligence. Repeat.*
