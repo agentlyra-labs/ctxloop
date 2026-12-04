@@ -1,4 +1,4 @@
-name: Publish GraphSnip to PyPI
+name: Publish CtxLoop to PyPI
 on:
   workflow_dispatch:
 permissions:
@@ -19,6 +19,7 @@ jobs:
       - run: python -m pytest -q
         env:
           GRAPHSNIP_TEST_MEMORY_ENGINE: '1'
+      - run: ctxloop --version && graphsnip --version && python -m ctxloop --version
       - run: python -m build
       - run: python -m twine check dist/*
       - uses: actions/upload-artifact@v4
