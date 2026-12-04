@@ -1,3 +1,7 @@
+# CtxLoop (formerly GraphSnip)
+
+CtxLoop builds and reuses repository context. The new distribution and CLI are `ctxloop`; legacy `graphsnip` commands, imports, MCP tools and project storage remain supported. The new distribution must be published before installing it from a registry.
+
 <div align="center">
 
 # graphsnip

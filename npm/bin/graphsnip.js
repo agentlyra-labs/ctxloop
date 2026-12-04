@@ -5,8 +5,8 @@ const { spawnSync } = require("child_process");
 
 const args = process.argv.slice(2);
 const attempts = [
-  ["uvx", ["--from", "graphsnip", "graphsnip", ...args]],
-  ["pipx", ["run", "--spec", "graphsnip", "graphsnip", ...args]],
+  ["uvx", ["--from", "ctxloop", "ctxloop", ...args]],
+  ["pipx", ["run", "--spec", "ctxloop", "ctxloop", ...args]],
   ["python3", ["-m", "graphsnip", ...args]],
   ["python", ["-m", "graphsnip", ...args]],
 ];
@@ -23,7 +23,7 @@ for (const [cmd, a] of attempts) {
 
 console.error(
   "graphsnip needs Python 3.10+ with uv or pipx.\n" +
-    "  Install one of:  pipx install graphsnip   |   uv tool install graphsnip\n" +
-    "  Docs: https://github.com/naubadnithin7/codegraf"
+    "  Install one of:  pipx install ctxloop   |   uv tool install ctxloop\n" +
+    "  Docs: https://github.com/naubadnithinkumar/graphsnip"
 );
 process.exit(127);

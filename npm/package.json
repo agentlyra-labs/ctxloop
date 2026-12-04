@@ -1,11 +1,30 @@
 {
-  "name": "graphsnip",
-  "version": "0.2.1",
-  "description": "Thin npm wrapper for graphsnip, a token-saving layer on top of Graphify (the real tool is a Python package).",
-  "bin": { "graphsnip": "bin/graphsnip.js" },
-  "files": ["bin", "README.md"],
-  "engines": { "node": ">=16" },
+  "name": "ctxloop",
+  "version": "0.3.0",
+  "description": "CtxLoop context engineering library (formerly GraphSnip).",
+  "bin": {
+    "ctxloop": "bin/graphsnip.js",
+    "graphsnip": "bin/graphsnip.js"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=16"
+  },
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/naubadnithin7/codegraf.git" },
-  "keywords": ["graphify", "claude-code", "copilot", "codex", "mcp", "tokens", "knowledge-graph"]
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/naubadnithinkumar/graphsnip.git"
+  },
+  "keywords": [
+    "graphify",
+    "claude-code",
+    "copilot",
+    "codex",
+    "mcp",
+    "tokens",
+    "knowledge-graph"
+  ]
 }
