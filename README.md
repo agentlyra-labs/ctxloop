@@ -1,10 +1,15 @@
-# CtxLoop (formerly GraphSnip)
+<div align="center">
+  <img src="assets/ctxloop-terminal.svg" alt="CtxLoop terminal logo with infinity loop" width="750">
 
-CtxLoop builds and reuses repository context. The new distribution and CLI are `ctxloop`; legacy `graphsnip` commands, imports, MCP tools and project storage remain supported. The new distribution must be published before installing it from a registry.
+# CtxLoop
+
+**UNDERSTAND / REMEMBER / OPTIMIZE**
+
+*Build context. Reuse intelligence. Repeat.*
+
+</div>
 
 <div align="center">
-
-# graphsnip
 
 **Give your coding agent the exact code it needs, not whole files, and prove the savings.**
 
@@ -54,10 +59,10 @@ Graphify is excellent at telling an agent *where* things are. graphsnip adds the
 ## Quick start
 
 ```bash
-pipx install graphsnip            # or: pipx install git+https://github.com/naubadnithin7/codegraf
+pipx install ctxloop              # or: pipx install git+https://github.com/naubadnithinkumar/ctxloop
 cd your-repo
-graphsnip init                    # build graph, wire up Claude Code / Copilot / Codex, write the dashboard
-graphsnip report --open           # savings dashboard (grows as agents use it)
+ctxloop init                     # build graph, wire up Claude Code / Copilot / Codex, write the dashboard
+ctxloop report --open            # savings dashboard (grows as agents use it)
 ```
 
 No LLM key needed. Everything runs locally: Graphify parses with tree-sitter, graphsnip slices with tree-sitter.
