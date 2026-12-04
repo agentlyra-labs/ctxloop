@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/terminal-original.webp" alt="CtxLoop terminal logo with infinity loop" width="750">
+  <img src="assets/ctxloop.png" alt="CtxLoop terminal logo with infinity loop" width="750">
 
 # CtxLoop
 
