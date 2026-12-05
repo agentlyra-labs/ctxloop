@@ -244,12 +244,40 @@ def migrate_prompts(root: Path, *, rollback_changes: bool = False, user_codex: b
     return len(changes)
 
 
+def _upgrade_artifacts(folder: Path) -> None:
+    bench = folder / "bench.json"
+    if bench.is_file():
+        if bench.is_symlink():
+            raise ValueError("Linked benchmark data cannot be migrated.")
+        document = json.loads(bench.read_bytes())
+        if not isinstance(document, dict) or not isinstance(document.get("tasks"), list) or not isinstance(document.get("totals"), dict):
+            raise ValueError("Invalid legacy benchmark data.")
+        changed = False
+        for row in [*document["tasks"], document["totals"]]:
+            if not isinstance(row, dict):
+                raise ValueError("Invalid legacy benchmark entry.")
+            for key in ("tokens", "hit", "has_code"):
+                old, new = "graphsnip_" + key, "ctxloop_" + key
+                if old not in row:
+                    continue
+                if new in row and row[new] != row[old]:
+                    raise ValueError("Conflicting benchmark values require manual migration.")
+                row[new] = row.pop(old)
+                changed = True
+        if changed:
+            with TemporaryDirectory(prefix=".ctxloop-bench-", dir=folder) as temporary:
+                target = Path(temporary) / bench.name
+                target.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                target.replace(bench)
+
+
 def migrate(root: Path) -> str:
     legacy = root / ".graphsnip"
     active = root / ".ctxloop"
     marker = ".namespace-migration-v1"
     if active.exists() or active.is_symlink():
         if not active.is_symlink() and (active / marker).is_file():
+            _upgrade_artifacts(active)
             return "Project state already migrated."
         raise ValueError("The destination already exists. Resolve the conflict before migrating.")
     if not legacy.exists() and not legacy.is_symlink():
@@ -270,6 +298,7 @@ def migrate(root: Path) -> str:
             path = staged / name
             if path.exists() and not isinstance(json.loads(path.read_text(encoding="utf-8")), dict):
                 raise ValueError(f"{name} must contain a JSON object.")
+        _upgrade_artifacts(staged)
         (staged / marker).touch(exist_ok=False)
         staged.rename(active)
     return "Project state migrated. The original directory is the rollback backup."

@@ -31,6 +31,27 @@ def test_migration_rejects_invalid_json_without_creating_destination(tmp_path):
     assert not (tmp_path / ".ctxloop").exists()
 
 
+def test_legacy_benchmark_data_is_upgraded_without_rewriting_questions(tmp_path):
+    legacy = tmp_path / ".graphsnip"
+    legacy.mkdir()
+    data = {
+        "tasks": [{"question": "Why was graphsnip used?", "graphsnip_tokens": 10, "graphsnip_hit": True}],
+        "totals": {"graphsnip_tokens": 10},
+    }
+    (legacy / "bench.json").write_text(json.dumps(data))
+    migrate(tmp_path)
+    target = tmp_path / ".ctxloop" / "bench.json"
+    upgraded = json.loads(target.read_bytes())
+    assert upgraded == {
+        "tasks": [{"question": "Why was graphsnip used?", "ctxloop_tokens": 10, "ctxloop_hit": True}],
+        "totals": {"ctxloop_tokens": 10},
+    }
+    assert json.loads((legacy / "bench.json").read_bytes()) == data
+    previous = target.read_bytes()
+    migrate(tmp_path)
+    assert target.read_bytes() == previous
+
+
 def test_mcp_registration_migration_preserves_other_entries_and_rolls_back(tmp_path):
     path = tmp_path / ".mcp.json"
     raw = b'{"mcpServers":{"graphsnip":{"command":"graphsnip","args":["serve","--root","."]},"other":{"command":"other"}}}'
