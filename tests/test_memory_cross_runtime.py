@@ -1,10 +1,37 @@
 """Real cross-runtime test, opt-in when the standalone CLI is installed."""
 import os
 import shutil
+import json
+import subprocess
+import sys
+from uuid import uuid4
 
 import pytest
 
 from ctxloop.memory_client import MemoryClient, MemoryRequestError
+
+
+@pytest.mark.skipif(os.environ.get("CTXLOOP_TEST_EXECUTION_EVIDENCE") != "1",
+                    reason="requires a Memory Engine build with execution evidence support")
+def test_execution_evidence_reaches_the_independent_store(tmp_path):
+    config = tmp_path / ".ctxloop" / "config.json"
+    config.parent.mkdir()
+    config.write_text('{"memory":{"enabled":true}}', encoding="utf-8")
+    run_id = str(uuid4())
+    payload = {
+        "contractVersion": 1, "runId": run_id,
+        "value": {"type": "corrective", "title": "Pagination", "learning": "Keep the last page.", "evidence": ["test:pages"]},
+    }
+    result = subprocess.run(
+        [sys.executable, "-m", "ctxloop", "memory-evidence"], cwd=tmp_path,
+        input=json.dumps(payload), capture_output=True, text=True, timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    candidate = json.loads(result.stdout)["candidate"]
+    engine = MemoryClient(tmp_path)
+    assert engine.request("get", id=candidate["id"])["evidence"] == ["run:" + run_id, "test:pages"]
+    assert candidate["status"] == "candidate"
+    assert engine.retrieve("pagination", "project") == []
 
 
 @pytest.mark.skipif(os.environ.get("CTXLOOP_TEST_MEMORY_ENGINE") != "1",

@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 import sys
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from html import escape
 from threading import Thread
@@ -54,6 +55,36 @@ def test_dashboard_rejects_non_loopback_parent(tmp_path):
     )
     assert result.returncode == 1
     assert not result.stdout
+
+
+def test_dashboard_sessions_do_not_share_project_artifacts(tmp_path):
+    with ExitStack() as stack:
+        children = []
+        sessions = []
+        try:
+            for name in ("project-one", "project-two"):
+                root = tmp_path / name
+                output = root / ".ctxloop" / "dashboard.html"
+                output.parent.mkdir(parents=True)
+                output.write_text(f"<h1>{name}</h1>", encoding="utf-8")
+                child = stack.enter_context(subprocess.Popen(
+                    [sys.executable, "-m", "ctxloop", "dashboard"],
+                    cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                ))
+                children.append(child)
+                sessions.append(urlsplit(json.loads(child.stdout.readline())["url"]))
+            first, second = sessions
+            for authorized, unrelated, expected in (
+                (first, second, b"project-one"), (second, first, b"project-two"),
+            ):
+                with urlopen(authorized.geturl(), timeout=5) as response:
+                    assert expected in response.read()
+                with pytest.raises(HTTPError, match="404"):
+                    urlopen(authorized._replace(path=unrelated.path).geturl(), timeout=5)
+        finally:
+            for child in children:
+                child.stdin.close()
+                child.wait(timeout=5)
 
 
 def test_live_dashboard_reuses_the_report_renderer_with_nonce(tmp_path):
