@@ -504,6 +504,17 @@ def cmd_contract(_args) -> int:
     return 0
 
 
+def cmd_dashboard(args) -> int:
+    from ctxloop.dashboard_server import serve_dashboard
+
+    try:
+        serve_dashboard(Project(args.root), args.parent_origin)
+    except (OSError, ValueError) as error:
+        print(f"Cannot start dashboard: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_snapshot(args) -> int:
     from ctxloop.contract import graph_snapshot, report_preview
 
@@ -566,6 +577,8 @@ def main(argv=None, *, prog="ctxloop") -> int:
         return sp
 
     add("contract", cmd_contract, "describe the versioned local integration interface as JSON")
+    sp = add("dashboard", cmd_dashboard, "serve a private offline dashboard session on loopback")
+    sp.add_argument("--parent-origin", help="allow framing by this exact loopback Workbench origin")
     sp = add("snapshot", cmd_snapshot, "read bounded graph and report metadata without rebuilding")
     sp.add_argument("--html", action="store_true", help="return the existing offline report as UTF-8 HTML")
     sp = add("migrate", cmd_migrate, "migrate existing local project state")

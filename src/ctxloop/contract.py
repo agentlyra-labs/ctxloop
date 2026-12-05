@@ -86,6 +86,7 @@ def describe() -> dict:
             "offlineReport": {"transport": "cli", "command": ["report"]},
             "graphSnapshot": {"transport": "cli", "command": ["snapshot"]},
             "reportPreview": {"transport": "cli", "command": ["snapshot", "--html"]},
+            "dashboardSession": {"transport": "cli", "command": ["dashboard"], "lifecycle": "stdin-eof"},
             "migrate": {"transport": "cli", "command": ["migrate"]},
         },
         "mcp": {"command": ["serve"], "tools": TOOLS},
