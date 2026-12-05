@@ -158,7 +158,7 @@ def test_slash_commands_installed_and_removed(tmp_path, monkeypatch):
     claude = (repo / ".claude" / "commands" / "ctxloop.md").read_text()
     copilot = (repo / ".github" / "prompts" / "ctxloop.prompt.md").read_text()
     codex = (codex_home / "prompts" / "ctxloop.md").read_text()
-    assert "$ARGUMENTS" in claude and "mcp__ctxloop__gs_pack" in claude and "cg_" not in claude
+    assert "$ARGUMENTS" in claude and "mcp__ctxloop__ctxloop_pack" in claude and "cg_" not in claude
     assert "model: haiku" in claude and "ESCALATE" in claude
     assert "subagent_type `ctxloop-<tier>`" in claude and "Escalating to" in claude
     assert "model: sonnet" in (repo / ".claude" / "agents" / "ctxloop-standard.md").read_text()
@@ -168,7 +168,7 @@ def test_slash_commands_installed_and_removed(tmp_path, monkeypatch):
     assert "model:" not in deep and 'running_tier = "session"' in deep
     assert "name: ctxloop" in copilot and "tools:" not in copilot.split("---")[1]
     assert "$ARGUMENTS" in codex and codex.startswith("---")
-    assert "mcp__ctxloop__gs_pack" in (repo / ".claude" / "agents" / "ctxloop-explorer.md").read_text()
+    assert "mcp__ctxloop__ctxloop_pack" in (repo / ".claude" / "agents" / "ctxloop-explorer.md").read_text()
     installer.uninstall(str(repo), ["all"])
     assert not (repo / ".claude" / "commands" / "ctxloop.md").exists()
     assert not (repo / ".claude" / "agents" / "ctxloop-standard.md").exists()

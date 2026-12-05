@@ -43,7 +43,7 @@ Interactive map: `graphify-out/graph.html`. Savings dashboard: `.ctxloop/dashboa
 EXPLORER_AGENT = """---
 name: ctxloop-explorer
 description: Read-only code exploration over the ctxloop knowledge graph. Use for "where is X", "how does Y work", or "what depends on Z" so the main context only receives a short answer.
-tools: mcp__ctxloop__gs_pack, mcp__ctxloop__gs_find, mcp__ctxloop__gs_symbol, mcp__ctxloop__gs_impact, mcp__ctxloop__gs_outline, Read
+tools: mcp__ctxloop__ctxloop_pack, mcp__ctxloop__ctxloop_find, mcp__ctxloop__ctxloop_symbol, mcp__ctxloop__ctxloop_impact, mcp__ctxloop__ctxloop_outline, Read
 model: haiku
 ---
 You explore a codebase through the ctxloop tools and report back briefly.
@@ -110,7 +110,7 @@ def handoff_agent(tier: str, model: str) -> str:
 
 _DESC = "Answer a code question or task from the ctxloop code graph (exact code, token-budgeted)"
 _DESC_DEEP = "Same as /ctxloop but on your session's own model, for harder tasks (refactors, debugging, multi-file changes)"
-_TOOLS = ", ".join(f"mcp__ctxloop__gs_{t}" for t in ("route", "pack", "find", "symbol", "impact", "outline", "savings"))
+_TOOLS = ", ".join(f"mcp__ctxloop__ctxloop_{t}" for t in ("route", "pack", "find", "symbol", "impact", "outline", "savings"))
 _DELEGATE = "Task, Agent"
 
 
