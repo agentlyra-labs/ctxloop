@@ -476,6 +476,24 @@ def cmd_contract(_args) -> int:
     return 0
 
 
+def cmd_snapshot(args) -> int:
+    from ctxloop.contract import graph_snapshot, report_preview
+
+    project = Project(args.root)
+    try:
+        if args.html:
+            report = report_preview(project)
+            if report is None:
+                return 1
+            sys.stdout.buffer.write(report.encode("utf-8"))
+        else:
+            print(json.dumps(graph_snapshot(project)))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Cannot read project snapshot: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_migrate(args) -> int:
     from ctxloop.migration import migrate, migrate_mcp_configs, migrate_prompts, rollback
 
@@ -520,6 +538,8 @@ def main(argv=None, *, prog="ctxloop") -> int:
         return sp
 
     add("contract", cmd_contract, "describe the versioned local integration interface as JSON")
+    sp = add("snapshot", cmd_snapshot, "read bounded graph and report metadata without rebuilding")
+    sp.add_argument("--html", action="store_true", help="return the existing offline report as UTF-8 HTML")
     sp = add("migrate", cmd_migrate, "migrate existing local project state")
     sp.add_argument("--rollback", action="store_true")
     scope = sp.add_mutually_exclusive_group()

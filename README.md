@@ -458,6 +458,7 @@ ctxloop report --open             # "Measured A/B (real runs)" card + headline K
 | `ctxloop migrate --prompts [--rollback]` | rename generated project-local Claude and Copilot prompts and Claude agents, with exact backups |
 | `ctxloop migrate --codex-user [--rollback]` | explicitly migrate the generated user-level Codex registration and prompt while preserving the registered project path |
 | `ctxloop contract` | discover contract version 1, local CLI operations, and MCP tool input schemas as JSON |
+| `ctxloop snapshot [--html]` | read bounded graph and report metadata as contract-versioned JSON, or stream an existing offline report |
 
 Every query command prints `~N tokens returned vs ~M for grep+read → saved P%` to stderr.
 </details>
