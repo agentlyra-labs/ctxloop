@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 from urllib.error import HTTPError
@@ -45,3 +46,26 @@ def test_dashboard_rejects_non_loopback_parent(tmp_path):
     )
     assert result.returncode == 1
     assert not result.stdout
+
+
+def test_live_dashboard_reuses_the_report_renderer_with_nonce(tmp_path):
+    with subprocess.Popen(
+        [sys.executable, "-m", "ctxloop", "dashboard", "--live"],
+        cwd=tmp_path, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ) as child:
+        try:
+            session = json.loads(child.stdout.readline())
+            with urlopen(session["url"], timeout=5) as response:
+                html = response.read().decode()
+                policy = response.headers["Content-Security-Policy"]
+            nonce = re.search(r"'nonce-([^']+)'", policy)[1]
+            assert f'<script nonce="{nonce}">' in html
+            assert "Dashboard sections" in html
+            assert "ctxloop.theme" in html
+            assert "<iframe" not in html
+            assert not (tmp_path / ".ctxloop").exists()
+            child.stdin.close()
+            assert child.wait(timeout=5) == 0
+        finally:
+            if child.poll() is None:
+                child.kill()

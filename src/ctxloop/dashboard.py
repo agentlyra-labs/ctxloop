@@ -639,7 +639,8 @@ APP_JS = """<script>
 </script>"""
 
 
-def build_html(project: Project, graph_href: str, include_details: bool = True) -> str:
+def build_html(project: Project, graph_href: str | None, include_details: bool = True, *,
+               script_nonce: str | None = None, parent_origin: str | None = None) -> str:
     cfg = project.config()
     price = float(cfg.get("price_per_mtok", 3.0))
     recs = _ledger.Ledger(project.ctxloop_dir).read()
@@ -762,12 +763,16 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     hub_rows = "".join(
         f'<tr><td><code>{e(str(t["label"]))}</code></td><td class="muted">{e(str(t["file"]))}:{t["line"]}</td><td class="r">{t["degree"]}</td></tr>' for t in top)
     langs = ", ".join(f"{e(k)} ×{n(v)}" for k, v in (stats.get("languages") or {}).items())
-    graph_card = (
-        f'<section class="card" id="graph"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'
-        f'<div><h2>Knowledge graph (Graphify)</h2><div class="sub">every node is a symbol; colours are detected communities; click and drag to explore</div></div>'
+    graph_preview = (
         f'<a class="btn" href="{e(graph_href)}" target="_blank" rel="noopener">Open full screen ↗</a></div>'
         f'<div style="margin-top:12px"><iframe src="{e(graph_href)}" title="Graphify knowledge graph" loading="lazy"></iframe></div>'
         f'<p class="sub">If the frame is blank, open it full screen. The graph file is <code>graphify-out/graph.html</code>.</p>'
+        if graph_href is not None else "</div>"
+    )
+    graph_card = (
+        f'<section class="card" id="graph"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'
+        f'<div><h2>Knowledge graph (Graphify)</h2><div class="sub">every node is a symbol; colours are detected communities; click and drag to explore</div></div>'
+        f'{graph_preview}'
         f'<div class="two" style="margin-top:8px"><div><h2 style="font-size:15px">Most connected symbols</h2><table><thead><tr><th>Symbol</th><th>Where</th><th class="r">Links</th></tr></thead>'
         f'<tbody>{hub_rows}</tbody></table></div>'
         f'<div><h2 style="font-size:15px">Index</h2><p class="sub">Languages: {langs or "-"}</p>'
@@ -799,6 +804,22 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         '<p><b>Quality.</b> A benchmark task counts as answered only if the expected symbol appears with its source code in the output.</p>'
         '</details></section>')
 
+    scripts = TAB_JS + APP_JS + THEME_JS
+    if script_nonce is not None:
+        origin = json.dumps(parent_origin).replace("<", "\\u003c")
+        scripts += f"""<script>
+        window.addEventListener("message", event => {{
+          if (event.source !== window.parent || event.origin !== {origin}) return;
+          const data = event.data;
+          if (!data || data.contractVersion !== 1) return;
+          if (data.type === "ctxloop.theme" && (data.theme === "light" || data.theme === "dark")) {{
+            const button = document.getElementById("theme-toggle");
+            if (document.documentElement.dataset.colorTheme !== data.theme) button?.click();
+          }}
+          if (data.type === "ctxloop.refresh") window.location.reload();
+        }});
+        </script>"""
+        scripts = scripts.replace("<script>", f'<script nonce="{e(script_nonce)}">')
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>CtxLoop · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
@@ -807,7 +828,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>ctxloop is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; ctxloop adds symbol-level retrieval, '
-            f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
+            f'context packs, hooks, MCP, and this honest accounting.</footer></div>{scripts}</body></html>')
 
 
 _VIS_VERSION = "9.1.6"

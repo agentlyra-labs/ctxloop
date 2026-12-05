@@ -8,7 +8,7 @@ from threading import Thread
 from urllib.parse import urlsplit
 
 from ctxloop.contract import CONTRACT_VERSION, report_preview
-from ctxloop.project import Project
+from ctxloop.project import GraphError, Project
 
 
 def _frame_ancestor(origin: str | None) -> str:
@@ -23,7 +23,7 @@ def _frame_ancestor(origin: str | None) -> str:
     return origin
 
 
-def serve_dashboard(project: Project, parent_origin: str | None = None) -> None:
+def serve_dashboard(project: Project, parent_origin: str | None = None, *, live: bool = False) -> None:
     """Advertise one private session on stdout, then exit when stdin closes."""
     ancestor = _frame_ancestor(parent_origin)
     session = "/" + secrets.token_urlsafe(32) + "/"
@@ -39,9 +39,15 @@ def serve_dashboard(project: Project, parent_origin: str | None = None) -> None:
             ):
                 self.send_error(404)
                 return
+            nonce = secrets.token_urlsafe(24) if live else None
             try:
-                html = report_preview(project)
-            except (OSError, ValueError):
+                if live:
+                    from ctxloop.dashboard import build_html
+
+                    html = build_html(project, None, script_nonce=nonce, parent_origin=parent_origin)
+                else:
+                    html = report_preview(project)
+            except (OSError, ValueError, GraphError):
                 html = None
             if html is None:
                 self.send_error(404, "Offline report unavailable")
@@ -53,9 +59,11 @@ def serve_dashboard(project: Project, parent_origin: str | None = None) -> None:
             self.send_header("Cache-Control", "no-store")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Content-Type-Options", "nosniff")
+            scripts = f"script-src 'nonce-{nonce}'; " if nonce else ""
+            sandbox = "sandbox allow-scripts" if nonce else "sandbox"
             self.send_header(
                 "Content-Security-Policy",
-                "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+                f"{sandbox}; default-src 'none'; {scripts}style-src 'unsafe-inline'; img-src data:; "
                 f"base-uri 'none'; form-action 'none'; frame-ancestors {ancestor}",
             )
             self.end_headers()
