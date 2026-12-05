@@ -8,6 +8,9 @@ from urllib.request import Request, urlopen
 
 import pytest
 
+from ctxloop.dashboard import _live_graph
+from ctxloop.project import Project
+
 
 def test_managed_session_requires_token_and_exits_on_parent_close(tmp_path):
     report = tmp_path / ".ctxloop" / "dashboard.html"
@@ -62,6 +65,7 @@ def test_live_dashboard_reuses_the_report_renderer_with_nonce(tmp_path):
             assert f'<script nonce="{nonce}">' in html
             assert "Dashboard sections" in html
             assert "ctxloop.theme" in html
+            assert 'id="dashboard-refresh"' in html
             assert "<iframe" not in html
             assert not (tmp_path / ".ctxloop").exists()
             child.stdin.close()
@@ -69,3 +73,17 @@ def test_live_dashboard_reuses_the_report_renderer_with_nonce(tmp_path):
         finally:
             if child.poll() is None:
                 child.kill()
+
+
+def test_graph_labels_are_encoded_for_the_dashboard(tmp_path):
+    project = Project(tmp_path)
+    project.graph_dir.mkdir()
+    label = '"><img src=x onerror=alert(1)>'
+    project.graph_json.write_text(json.dumps({
+        "nodes": [{"id": "a", "label": label}, {"id": "b"}],
+        "links": [{"source": "a", "target": "b"}],
+    }), encoding="utf-8")
+    html = _live_graph(project)
+    assert 'id="graph-node"' in html
+    assert "<img" not in html
+    assert "&lt;img" in html

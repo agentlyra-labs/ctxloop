@@ -639,6 +639,22 @@ APP_JS = """<script>
 </script>"""
 
 
+def _live_graph(project: Project) -> str:
+    from ctxloop.contract import graph_snapshot
+
+    graph = graph_snapshot(project)["graph"]
+    if not graph or not graph["nodes"]:
+        return '<p class="sub">Build the project index to explore its connections.</p>'
+    encoded = e(json.dumps(graph, ensure_ascii=True))
+    return (
+        f'<div id="graph-explorer" data-graph="{encoded}">'
+        '<label for="graph-node">Explore a node</label> '
+        '<select id="graph-node"></select>'
+        '<ul id="graph-connections" aria-live="polite"></ul>'
+        '<p class="sub">Showing up to 100 nodes and 300 connections.</p></div>'
+    )
+
+
 def build_html(project: Project, graph_href: str | None, include_details: bool = True, *,
                script_nonce: str | None = None, parent_origin: str | None = None) -> str:
     cfg = project.config()
@@ -767,7 +783,7 @@ def build_html(project: Project, graph_href: str | None, include_details: bool =
         f'<a class="btn" href="{e(graph_href)}" target="_blank" rel="noopener">Open full screen ↗</a></div>'
         f'<div style="margin-top:12px"><iframe src="{e(graph_href)}" title="Graphify knowledge graph" loading="lazy"></iframe></div>'
         f'<p class="sub">If the frame is blank, open it full screen. The graph file is <code>graphify-out/graph.html</code>.</p>'
-        if graph_href is not None else "</div>"
+        if graph_href is not None else "</div>" + _live_graph(project)
     )
     graph_card = (
         f'<section class="card" id="graph"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'
@@ -808,6 +824,31 @@ def build_html(project: Project, graph_href: str | None, include_details: bool =
     if script_nonce is not None:
         origin = json.dumps(parent_origin).replace("<", "\\u003c")
         scripts += f"""<script>
+        const explorer = document.getElementById("graph-explorer");
+        if (explorer) {{
+          const graph = JSON.parse(explorer.dataset.graph);
+          const select = document.getElementById("graph-node");
+          const list = document.getElementById("graph-connections");
+          const labels = new Map(graph.nodes.map(node => [node.id, node.label]));
+          for (const node of graph.nodes) select.add(new Option(node.label, node.id));
+          function renderConnections() {{
+            list.replaceChildren();
+            for (const link of graph.links) {{
+              if (link.source !== select.value && link.target !== select.value) continue;
+              const item = document.createElement("li");
+              item.textContent = labels.get(link.source) + " → " + labels.get(link.target);
+              list.append(item);
+            }}
+            if (!list.children.length) {{
+              const item = document.createElement("li");
+              item.textContent = "No connections in this preview.";
+              list.append(item);
+            }}
+          }}
+          select.addEventListener("change", renderConnections);
+          renderConnections();
+        }}
+        document.getElementById("dashboard-refresh")?.addEventListener("click", () => window.location.reload());
         window.addEventListener("message", event => {{
           if (event.source !== window.parent || event.origin !== {origin}) return;
           const data = event.data;
@@ -821,10 +862,11 @@ def build_html(project: Project, graph_href: str | None, include_details: bool =
         </script>"""
         scripts = scripts.replace("<script>", f'<script nonce="{e(script_nonce)}">')
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    refresh = '<button type="button" class="btn" id="dashboard-refresh">Refresh</button>' if script_nonce else ""
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>CtxLoop · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
             f'<header><div class="brand"><div class="logo" aria-hidden="true">&gt;_</div><div><h1>CtxLoop <span class="badge{head_cls}">{e(head_label)}</span></h1>'
-            f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
+            f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}{refresh}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
             f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>ctxloop is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; ctxloop adds symbol-level retrieval, '
