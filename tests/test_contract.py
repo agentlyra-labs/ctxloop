@@ -5,6 +5,7 @@ import sys
 from ctxloop.mcp_server import TOOLS
 from ctxloop.contract import graph_snapshot, report_preview
 from ctxloop.project import Project
+from ctxloop.cli import main
 
 
 def test_contract_discovery_works_without_a_project(tmp_path):
@@ -42,3 +43,32 @@ def test_snapshot_uses_bounded_graph_data_and_reads_report(tmp_path):
     assert len(snapshot["graph"]["links"]) == 300
     assert snapshot["report"]["stale"] is False
     assert report_preview(project) == "<h1>Report</h1>"
+
+
+def test_json_operations_use_the_same_contract_version(tmp_path, capsys, monkeypatch):
+    from ctxloop import retrieval
+
+    root = ["--root", str(tmp_path)]
+    assert main(["status", "--json", *root]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "contractVersion": 1, "graph": None, "refreshing": False, "stale": None,
+    }
+    assert main(["stats", "--json", *root]) == 0
+    stats = json.loads(capsys.readouterr().out)
+    assert stats["contractVersion"] == 1
+    assert stats["live"]["calls"] == stats["bench"]["calls"] == 0
+
+    def fake_build(project, force):
+        assert force
+        return {"nodes": 2, "graph_json": str(project.graph_json)}
+
+    monkeypatch.setattr(Project, "build", fake_build)
+    assert main(["build", "--force", "--json", *root]) == 0
+    assert json.loads(capsys.readouterr().out) == {
+        "contractVersion": 1, "action": "indexed", "graph": {"nodes": 2},
+    }
+    assert not Project(tmp_path).lock_path.exists()
+
+    monkeypatch.setattr(retrieval, "run_eval", lambda root, tasks: {"tasks": []})
+    assert main(["eval", "--json", *root]) == 0
+    assert json.loads(capsys.readouterr().out) == {"contractVersion": 1, "evaluation": {"tasks": []}}

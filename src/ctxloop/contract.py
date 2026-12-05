@@ -5,6 +5,7 @@ from ctxloop.project import Project
 
 REPORT_LIMIT = 4 * 1024 * 1024
 GRAPH_LIMIT = 16 * 1024 * 1024
+CONTRACT_VERSION = 1
 
 
 def _artifact(project: Project, path, limit: int):
@@ -27,7 +28,7 @@ def report_preview(project: Project) -> str | None:
 
 
 def graph_snapshot(project: Project) -> dict:
-    outcome = {"contractVersion": 1, "graph": None, "report": None}
+    outcome = {"contractVersion": CONTRACT_VERSION, "graph": None, "report": None}
     graph_info = _artifact(project, project.graph_json, GRAPH_LIMIT)
     report_info = _artifact(project, project.ctxloop_dir / "dashboard.html", REPORT_LIMIT)
     if report_info:
@@ -75,13 +76,13 @@ def describe() -> dict:
 
     return {
         "name": "ctxloop",
-        "contractVersion": 1,
+        "contractVersion": CONTRACT_VERSION,
         "implementationVersion": __version__,
         "operations": {
-            "index": {"transport": "cli", "command": ["build"]},
-            "indexStatus": {"transport": "cli", "command": ["status"]},
+            "index": {"transport": "cli", "command": ["build"], "jsonCommand": ["build", "--json"]},
+            "indexStatus": {"transport": "cli", "command": ["status", "--json"]},
             "tokenAnalytics": {"transport": "cli", "command": ["stats", "--json"]},
-            "evaluate": {"transport": "cli", "command": ["eval"]},
+            "evaluate": {"transport": "cli", "command": ["eval", "--json"]},
             "offlineReport": {"transport": "cli", "command": ["report"]},
             "graphSnapshot": {"transport": "cli", "command": ["snapshot"]},
             "reportPreview": {"transport": "cli", "command": ["snapshot", "--html"]},

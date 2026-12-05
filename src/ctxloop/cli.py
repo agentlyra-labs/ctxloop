@@ -30,22 +30,39 @@ def _emit(r: Result, quiet: bool = False) -> int:
     return 0 if r.ok else 1
 
 
+def _json_result(**fields) -> None:
+    from ctxloop.contract import CONTRACT_VERSION
+
+    print(json.dumps({"contractVersion": CONTRACT_VERSION, **fields}, default=str))
+
+
+def _public_graph_stats(stats: dict) -> dict:
+    return {key: value for key, value in stats.items() if key != "graph_json"}
+
+
 def cmd_build(a) -> int:
     p = Project(a.root)
     if not p.try_lock():
-        print("Another ctxloop refresh is running; waiting for it to finish...")
-        p.wait_unlocked(900.0)
-        if p.has_graph() and not a.force:
+        print("Another ctxloop refresh is running; waiting for it to finish...",
+              file=sys.stderr if a.json else sys.stdout)
+        finished = p.wait_unlocked(900.0)
+        if finished and p.has_graph() and not a.force:
             s = p.graph_stats()
+            if a.json:
+                _json_result(graph=_public_graph_stats(s), action="reused")
+                return 0
             print(f"Graph is up to date: {s['nodes']:,} nodes, {s['edges']:,} edges, {s['symbols']:,} code symbols.")
             return 0
         if not p.try_lock():
-            print("Could not take the refresh lock; try again.")
+            print("Could not take the refresh lock; try again.", file=sys.stderr if a.json else sys.stdout)
             return 1
     try:
         s = p.build(force=a.force)
     finally:
         p.unlock()
+    if a.json:
+        _json_result(graph=_public_graph_stats(s), action="indexed")
+        return 0
     print(f"Graph ready ({s['mode']}, {s['seconds']}s): {s['nodes']:,} nodes, {s['edges']:,} edges, "
           f"{s['communities']:,} communities, {s['symbols']:,} code symbols.")
     print(f"  map:    {p.graph_html}")
@@ -96,8 +113,11 @@ def cmd_eval(a) -> int:
     try:
         res = retrieval.run_eval(a.root, a.tasks)
     except semantic.SemanticUnavailable as e:
-        print(str(e))
+        print(str(e), file=sys.stderr if a.json else sys.stdout)
         return 1
+    if a.json:
+        _json_result(evaluation=res)
+        return 0
     print(retrieval.format_table(res))
     print("  saved: .ctxloop/retrieval.json (the dashboard shows it)")
     return 0
@@ -105,6 +125,14 @@ def cmd_eval(a) -> int:
 
 def cmd_status(a) -> int:
     p = Project(a.root)
+    if a.json:
+        present = p.has_graph()
+        _json_result(
+            graph=_public_graph_stats(p.graph_stats()) if present else None,
+            stale=p.is_stale(0) if present else None,
+            refreshing=p.refreshing(),
+        )
+        return 0
     if not p.has_graph():
         print("No graph yet. Run `ctxloop build` or `ctxloop init`.")
         return 1
@@ -148,8 +176,8 @@ def cmd_stats(a) -> int:
     recs = _ledger.Ledger(p.ctxloop_dir).read()
     price = float(p.config().get("price_per_mtok", 3.0))
     if a.json:
-        print(json.dumps({"live": _ledger.summarize(recs, price, {"agent", "cli", "shell"}),
-                          "bench": _ledger.summarize(recs, price, {"bench"})}, indent=2, default=str))
+        _json_result(live=_ledger.summarize(recs, price, {"agent", "cli", "shell"}),
+                     bench=_ledger.summarize(recs, price, {"bench"}))
         return 0
     for title, src in (("Live usage (agents + CLI + shell)", {"agent", "cli", "shell"}), ("Benchmark", {"bench"})):
         s = _ledger.summarize(recs, price, src)
@@ -559,12 +587,15 @@ def main(argv=None, *, prog="ctxloop") -> int:
 
     sp = add("build", cmd_build, "build or refresh the Graphify graph (code only, no LLM)")
     sp.add_argument("--force", action="store_true")
+    sp.add_argument("--json", action="store_true", help="emit the versioned indexing result")
     sp = add("eval", cmd_eval, "compare keyword-only and hybrid retrieval on your own questions (needs the semantic index)")
+    sp.add_argument("--json", action="store_true", help="emit the versioned evaluation result")
     sp.add_argument("--tasks", default=None, help="tasks.json with question + expect (default: .ctxloop/tasks.json)")
     sp = add("embed", cmd_embed, "build or refresh the optional semantic index (only changed symbols are re-embedded)")
     sp.add_argument("--force", action="store_true", help="re-embed everything")
     sp.add_argument("--status", action="store_true", help="show the index state and exit")
-    add("status", cmd_status, "show graph status")
+    sp = add("status", cmd_status, "show graph status")
+    sp.add_argument("--json", action="store_true", help="emit the versioned index status")
     sp = add("find", cmd_find, "locate symbols and connections (budgeted map)")
     sp.add_argument("question")
     sp.add_argument("--budget", type=int, default=1500)
