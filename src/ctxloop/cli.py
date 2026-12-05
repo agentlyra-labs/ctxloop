@@ -469,6 +469,13 @@ def cmd_doctor(a) -> int:
     return 0 if ok else 1
 
 
+def cmd_contract(_args) -> int:
+    from ctxloop.contract import describe
+
+    print(json.dumps(describe()))
+    return 0
+
+
 def cmd_migrate(args) -> int:
     from ctxloop.migration import migrate, migrate_mcp_configs, migrate_prompts, rollback
 
@@ -512,6 +519,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
         sp.set_defaults(fn=fn)
         return sp
 
+    add("contract", cmd_contract, "describe the versioned local integration interface as JSON")
     sp = add("migrate", cmd_migrate, "migrate existing local project state")
     sp.add_argument("--rollback", action="store_true")
     scope = sp.add_mutually_exclusive_group()
