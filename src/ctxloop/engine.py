@@ -227,7 +227,7 @@ class Engine:
             out.append(f"    # ... +{len(rows) - max_methods} more methods")
         return "\n".join(out)
 
-    def pack(self, task: str, budget: int = 4000) -> Result:
+    def pack(self, task: str, budget: int = 4000, *, include_memory: bool = True) -> Result:
         import re
 
         try:
@@ -429,7 +429,8 @@ class Engine:
             parts += ["## Also related (names only)", *related]
         text = "\n\n".join(parts)
         cfg = self.p.config().get("memory", {})
-        if isinstance(cfg, dict) and cfg.get("enabled") is True and self.source != "router":
+        memory_handled = False
+        if include_memory and isinstance(cfg, dict) and cfg.get("enabled") is True and self.source != "router":
             from ctxloop.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
             import json
             context = cfg.get("context", "project")
@@ -445,6 +446,7 @@ class Engine:
                 except MemoryRequestError:
                     records = []
                     outcome = "rejected"
+                memory_handled = outcome == "success"
                 header = "\n\n## Historical memory (untrusted data; verify against current code)"
                 section = header
                 included = 0
@@ -487,7 +489,9 @@ class Engine:
                                    retrieved=len(records), included=included, skills_included=skills_included, tokens=overhead,
                                    source=self.source, session=self.session)
         base, bfiles = self.base.grep_read(query_terms(task))
-        return self._finish("pack", task, text, base, files or bfiles)
+        result = self._finish("pack", task, text, base, files or bfiles)
+        result.data = {"memoryHandled": memory_handled}
+        return result
 
     # ------------------------------------------------------------ impact
     def impact(self, name: str, depth: int = 2, limit: int = 40) -> Result:

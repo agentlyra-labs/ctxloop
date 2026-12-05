@@ -87,6 +87,7 @@ def describe() -> dict:
             "graphSnapshot": {"transport": "cli", "command": ["snapshot"]},
             "reportPreview": {"transport": "cli", "command": ["snapshot", "--html"]},
             "dashboardSession": {"transport": "cli", "command": ["dashboard"], "lifecycle": "stdin-eof"},
+            "executionEvidence": {"transport": "cli", "command": ["memory-evidence"], "input": "json-stdin"},
             "migrate": {"transport": "cli", "command": ["migrate"]},
         },
         "mcp": {"command": ["serve"], "tools": TOOLS},

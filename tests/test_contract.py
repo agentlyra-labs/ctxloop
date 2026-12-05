@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from io import BytesIO, TextIOWrapper
 
 from ctxloop.mcp_server import TOOLS, handle
 from ctxloop.engine import Result
@@ -90,3 +91,23 @@ def test_mcp_returns_versioned_data_alongside_compatible_text():
         "contractVersion": 1, "operation": "ctxloop_pack", "trusted": False, "text": "code",
         "data": {"ok": True, "files": ["app.py"], "returnedTokens": 12, "baselineTokens": 24, "deduped": False},
     }
+
+
+def test_execution_evidence_delegates_to_local_memory_engine(tmp_path, capsys, monkeypatch):
+    from ctxloop.memory_client import MemoryClient
+
+    project = Project(tmp_path)
+    project.ctxloop_dir.mkdir()
+    (project.ctxloop_dir / "config.json").write_text('{"memory":{"enabled":true}}')
+    payload = {"contractVersion": 1, "runId": "execution-id", "value": {"title": "Reviewed"}}
+    monkeypatch.setattr(sys, "stdin", TextIOWrapper(BytesIO(json.dumps(payload).encode())))
+
+    def record(client, operation, **params):
+        assert client.root == tmp_path
+        assert operation == "recordExecution"
+        assert params == {"runId": payload["runId"], "value": payload["value"]}
+        return {"status": "candidate"}
+
+    monkeypatch.setattr(MemoryClient, "request", record)
+    assert main(["memory-evidence", "--root", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out) == {"contractVersion": 1, "candidate": {"status": "candidate"}}

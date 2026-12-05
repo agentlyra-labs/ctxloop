@@ -31,7 +31,8 @@ TOOLS = [
                        "ranked by the code graph. Use instead of grep + reading several files.",
         "inputSchema": {"type": "object", "properties": {
             "task": {"type": "string", "description": "What you are trying to understand or change, in plain words."},
-            "budget": {"type": "integer", "description": "Max tokens to return (default 4000).", "default": 4000}},
+            "budget": {"type": "integer", "description": "Max tokens to return (default 4000).", "default": 4000},
+            "include_memory": {"type": "boolean", "default": True}},
             "required": ["task"]},
     },
     {
@@ -245,7 +246,11 @@ def _call(engine: Engine, name: str, args: dict) -> tuple[str, bool, object]:
     if name in MEMORY_TOOLS:
         return _memory_call(engine, name, args)
     if name == "ctxloop_pack":
-        r = engine.pack(str(args.get("task", "")), budget=int(args.get("budget", 4000)))
+        include_memory = args.get("include_memory", True)
+        if not isinstance(include_memory, bool):
+            return "include_memory must be a boolean.", True, None
+        options = {} if include_memory else {"include_memory": False}
+        r = engine.pack(str(args.get("task", "")), budget=int(args.get("budget", 4000)), **options)
     elif name == "ctxloop_find":
         r = engine.find(str(args.get("question", "")), budget=int(args.get("budget", 1500)))
     elif name == "ctxloop_symbol":
