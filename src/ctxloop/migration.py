@@ -1,16 +1,66 @@
 """One-time migration of the local project state."""
 
 import json
+import os
+import re
+import shlex
 import shutil
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+def _migrate_guidance(raw: bytes, relative: str) -> bytes:
+    toml = relative == ".codex/config.toml"
+    begin, end = (
+        (b"# graphsnip:begin", b"# graphsnip:end")
+        if toml else (b"<!-- graphsnip:begin -->", b"<!-- graphsnip:end -->")
+    )
+    if begin not in raw and end not in raw:
+        return raw
+    if raw.count(begin) != 1 or raw.count(end) != 1 or raw.index(begin) > raw.index(end):
+        raise ValueError(f"Malformed legacy managed block: {relative}")
+    before, _, remainder = raw.partition(begin)
+    body, _, after = remainder.partition(end)
+    outside = before + after
+    if begin.replace(b"graphsnip", b"ctxloop") in outside:
+        raise ValueError(f"CtxLoop managed block already exists: {relative}")
+    if toml:
+        if re.search(rb"(?m)^\s*\[(?:mcp_servers\.ctxloop|profiles\.ctxloop-[^\]]+)\]", outside):
+            raise ValueError(f"CtxLoop TOML registration already exists: {relative}")
+        newline = b"\r\n" if b"\r\n" in body else b"\n"
+        def replace_command(match: re.Match[bytes]) -> bytes:
+            command, args = (json.loads(value) for value in match.groups())
+            _validate_launcher(command, args, relative)
+            return (
+                b"command = " + json.dumps(sys.executable).encode() + newline
+                + b'args = ["-m", "ctxloop", "serve", "--root", "."]'
+            )
+
+        body, count = re.subn(
+            rb'(?m)^command = ([^\r\n]+)\r?\nargs = (\[[^\r\n]*\])',
+            replace_command,
+            body,
+        )
+        if count != 1 or b"[mcp_servers.graphsnip]" not in body:
+            raise ValueError(f"Custom legacy TOML requires manual migration: {relative}")
+    managed = (begin + body + end).replace(b"graphsnip", b"ctxloop").replace(b"GraphSnip", b"CtxLoop")
+    return before + re.sub(rb"\bgs_", b"ctxloop_", managed) + after
+
+
 def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
-    """Migrate project-local JSON MCP registrations and retain exact backups."""
+    """Migrate project-local registrations and managed blocks with exact backups."""
     changes = []
-    for relative, group in ((".mcp.json", "mcpServers"), (".vscode/mcp.json", "servers")):
+    configs = {
+        ".mcp.json": "mcpServers",
+        ".vscode/mcp.json": "servers",
+        ".claude/settings.json": None,
+        ".codex/config.toml": None,
+        "CLAUDE.md": None,
+        "AGENTS.md": None,
+        ".github/copilot-instructions.md": None,
+    }
+    for relative, group in configs.items():
         path = root / relative
         backup = path.with_name(path.name + ".ctxloop-migration-backup")
         if path.resolve() != path or backup.resolve() != backup:
@@ -21,29 +71,14 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
         if not original.is_file():
             continue
         raw = original.read_bytes()
-        config = json.loads(raw)
-        servers = config.get(group) if isinstance(config, dict) else None
-        if not isinstance(servers, dict) or "graphsnip" not in servers:
+        if relative == ".claude/settings.json":
+            migrated = _migrate_claude_settings(raw)
+        elif group is None:
+            migrated = _migrate_guidance(raw, relative)
+        else:
+            migrated = _migrate_registration(raw, relative, group)
+        if migrated == raw:
             continue
-        if "ctxloop" in servers:
-            raise ValueError(f"CtxLoop registration already exists: {relative}")
-        old = servers["graphsnip"]
-        if not isinstance(old, dict):
-            raise ValueError(f"Invalid legacy registration: {relative}")
-        args = old.get("args")
-        if args not in (["serve", "--root", "."], ["-m", "graphsnip", "serve", "--root", "."]):
-            raise ValueError(f"Custom legacy registration requires manual migration: {relative}")
-        command = old.get("command")
-        if not isinstance(command, str):
-            raise ValueError(f"Invalid legacy command: {relative}")
-        if args[0] == "serve" and Path(command).name.lower() not in ("graphsnip", "graphsnip.exe"):
-            raise ValueError(f"Custom legacy command requires manual migration: {relative}")
-        servers["ctxloop"] = {
-            **servers.pop("graphsnip"),
-            "command": sys.executable,
-            "args": ["-m", "ctxloop", "serve", "--root", "."],
-        }
-        migrated = (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
         if rollback_changes:
             current = path.read_bytes()
             if current == raw:
@@ -63,6 +98,78 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
             staged.write_bytes(raw if rollback_changes else migrated)
             staged.replace(path)
     return len(changes)
+
+
+def _validate_launcher(command, args, relative: str) -> None:
+    if not isinstance(command, str) or args not in (
+        ["serve", "--root", "."], ["-m", "graphsnip", "serve", "--root", "."],
+    ):
+        raise ValueError(f"Custom legacy registration requires manual migration: {relative}")
+    if args[0] == "serve" and re.split(r"[/\\]", command)[-1].lower() not in ("graphsnip", "graphsnip.exe"):
+        raise ValueError(f"Custom legacy command requires manual migration: {relative}")
+
+
+def _migrate_claude_settings(raw: bytes) -> bytes:
+    settings = json.loads(raw)
+    if not isinstance(settings, dict):
+        raise ValueError("Claude settings must be a JSON object.")
+    changed = False
+    for rule in settings.get("hooks", {}).get("PreToolUse", []):
+        for hook in rule.get("hooks", []):
+            command = hook.get("command")
+            if hook.get("type") != "command" or not isinstance(command, str):
+                continue
+            suffix = " hook pretooluse"
+            if not command.endswith(suffix):
+                continue
+            launcher = command.removesuffix(suffix)
+            executable = launcher.removesuffix(" -m graphsnip")
+            basename = re.split(r"[/\\]", executable)[-1].lower()
+            generated = basename in (
+                ("python", "python.exe", "python3") if launcher != executable
+                else ("graphsnip", "graphsnip.exe")
+            )
+            if not generated or any(character in launcher for character in "&|;<>\r\n"):
+                continue
+            if rule.get("matcher") != "Read|Grep|Bash":
+                raise ValueError("Custom legacy hook requires manual migration.")
+            if os.name == "nt" and any(character in sys.executable for character in '%!"'):
+                raise ValueError("Python executable path requires manual hook migration.")
+            python = f'"{sys.executable}"' if os.name == "nt" else shlex.quote(sys.executable)
+            hook["command"] = f"{python} -m ctxloop hook pretooluse"
+            changed = True
+    for key in ("allow", "deny", "ask"):
+        entries = settings.get("permissions", {}).get(key, [])
+        for index, permission in enumerate(entries):
+            if isinstance(permission, str) and (
+                permission == "mcp__graphsnip" or permission.startswith("mcp__graphsnip__")
+            ):
+                entries[index] = re.sub(r"^mcp__graphsnip(__gs_)?", lambda match: (
+                    "mcp__ctxloop__ctxloop_" if match[1] else "mcp__ctxloop"
+                ), permission)
+                changed = True
+    if not changed:
+        return raw
+    return (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def _migrate_registration(raw: bytes, relative: str, group: str) -> bytes:
+    config = json.loads(raw)
+    servers = config.get(group) if isinstance(config, dict) else None
+    if not isinstance(servers, dict) or "graphsnip" not in servers:
+        return raw
+    if "ctxloop" in servers:
+        raise ValueError(f"CtxLoop registration already exists: {relative}")
+    old = servers["graphsnip"]
+    if not isinstance(old, dict):
+        raise ValueError(f"Invalid legacy registration: {relative}")
+    _validate_launcher(old.get("command"), old.get("args"), relative)
+    servers["ctxloop"] = {
+        **servers.pop("graphsnip"),
+        "command": sys.executable,
+        "args": ["-m", "ctxloop", "serve", "--root", "."],
+    }
+    return (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def migrate(root: Path) -> str:
