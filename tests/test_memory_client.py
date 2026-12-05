@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from graphsnip.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+from ctxloop.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
 
 
 def test_retrieve_protocol_and_project_scope(tmp_path, monkeypatch):

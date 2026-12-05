@@ -6,37 +6,37 @@ Demonstrate Graphsnip as an agent-agnostic code-context and usage-optimization l
 ## 20-minute live flow
 | Time | Stage | Presenter action | Evidence | MCP tools |
 |---|---|---|---|---|
-| 0–2m | Setup | Show Graphify graph and Graphsnip installation; run `graphsnip doctor` | Index freshness, connected client | MCP registration (not itself a tool) |
-| 2–5m | Keyword | Ask for an exact known symbol; run `graphsnip find "SYMBOL"` | Ranked symbols, lines | `gs_find`, `gs_symbol` |
-| 5–8m | Semantic/hybrid | Ask same concept without symbol names; run `graphsnip embed`, `graphsnip eval --tasks demo/semantic-tasks.json` after replacing placeholders | Keyword vs hybrid hit quality | `gs_find`, `gs_pack` (hybrid is internal, not separate MCP tool) |
-| 8–11m | Context | Run `graphsnip pack "TASK"`, inspect budget, repeat a related request in same agent session | Packed tokens, duplicate pointer if observed | `gs_pack`, `gs_outline`, `gs_symbol` |
-| 11–14m | Change impact | Ask what breaks if a function changes; trace dependencies | Graph-grounded scope, not automatic planning | `gs_impact`, `gs_pack` |
-| 14–16m | Routing | Run `graphsnip route "find a function"` and `graphsnip route "refactor auth across services"`; inspect `graphsnip usage` | Tier recommendation vs verified execution | `gs_route` |
-| 16–19m | Usage/cost | Show `graphsnip bench`, `graphsnip ab --dry-run`, then pre-run measured A/B results if available | Baseline vs estimated context vs measured agent tokens/cost | `gs_savings` |
-| 19–20m | Wrap | Show `graphsnip report --open`; state limits and next milestones | Dashboard and evidence | `gs_savings` |
+| 0–2m | Setup | Show Graphify graph and Graphsnip installation; run `ctxloop doctor` | Index freshness, connected client | MCP registration (not itself a tool) |
+| 2–5m | Keyword | Ask for an exact known symbol; run `ctxloop find "SYMBOL"` | Ranked symbols, lines | `ctxloop_find`, `ctxloop_symbol` |
+| 5–8m | Semantic/hybrid | Ask same concept without symbol names; run `ctxloop embed`, `ctxloop eval --tasks demo/semantic-tasks.json` after replacing placeholders | Keyword vs hybrid hit quality | `ctxloop_find`, `ctxloop_pack` (hybrid is internal, not separate MCP tool) |
+| 8–11m | Context | Run `ctxloop pack "TASK"`, inspect budget, repeat a related request in same agent session | Packed tokens, duplicate pointer if observed | `ctxloop_pack`, `ctxloop_outline`, `ctxloop_symbol` |
+| 11–14m | Change impact | Ask what breaks if a function changes; trace dependencies | Graph-grounded scope, not automatic planning | `ctxloop_impact`, `ctxloop_pack` |
+| 14–16m | Routing | Run `ctxloop route "find a function"` and `ctxloop route "refactor auth across services"`; inspect `ctxloop usage` | Tier recommendation vs verified execution | `ctxloop_route` |
+| 16–19m | Usage/cost | Show `ctxloop bench`, `ctxloop ab --dry-run`, then pre-run measured A/B results if available | Baseline vs estimated context vs measured agent tokens/cost | `ctxloop_savings` |
+| 19–20m | Wrap | Show `ctxloop report --open`; state limits and next milestones | Dashboard and evidence | `ctxloop_savings` |
 
 ## Preparation (run tonight)
-1. Use a personal/unmanaged MCP-capable client if corporate VS Code has registry-only MCP policy. A slash command is **not** proof of MCP server availability. In Claude Code confirm server/tool discovery; `graphsnip doctor`.
-2. Install project dependencies and optional semantic extra in an isolated environment; run `graphsnip init`, `graphsnip embed`, `graphsnip embed --status`.
+1. Use a personal/unmanaged MCP-capable client if corporate VS Code has registry-only MCP policy. A slash command is **not** proof of MCP server availability. In Claude Code confirm server/tool discovery; `ctxloop doctor`.
+2. Install project dependencies and optional semantic extra in an isolated environment; run `ctxloop init`, `ctxloop embed`, `ctxloop embed --status`.
 3. Choose and pin a sample repo commit and identify exact expected symbols for at least three natural-language tasks. Replace placeholders in `demo/semantic-tasks.json` with the repository's actual evaluation schema and verified symbols. Consult `docs/semantic-tasks.example.json`.
-4. Run `graphsnip eval --tasks <validated tasks file>`, `graphsnip bench`, `graphsnip report`; capture outputs. Run `graphsnip ab --dry-run` before any paid run. `graphsnip ab --yes --repeats 3` spends usage; confirm budget and permissions first.
+4. Run `ctxloop eval --tasks <validated tasks file>`, `ctxloop bench`, `ctxloop report`; capture outputs. Run `ctxloop ab --dry-run` before any paid run. `ctxloop ab --yes --repeats 3` spends usage; confirm budget and permissions first.
 5. For a fair comparison use fresh sessions, same model/prompt, fixed repo commit, randomized order and report medians; separate Graphify map-only baseline from a task-complete Graphify workflow that reads source.
 6. Capture screenshots/terminal output as fallback. If hybrid retrieval underperforms, show it honestly and explain the next iteration.
 
 ## Seven MCP tools and their roles
-- `gs_find(question,budget)`: ranked code map for keyword/semantic/hybrid lookup.
-- `gs_symbol(name,max_lines,docs)`: exact function/class source.
-- `gs_pack(task,budget)`: context pack under token budget; session-aware deduplication.
-- `gs_impact(name,depth)`: callers/dependencies and blast radius.
-- `gs_outline(path)`: symbol map for a large file.
-- `gs_route(task,running_tier)`: route recommendation; **does not itself switch an agent model**.
-- `gs_savings()`: savings ledger and estimates.
+- `ctxloop_find(question,budget)`: ranked code map for keyword/semantic/hybrid lookup.
+- `ctxloop_symbol(name,max_lines,docs)`: exact function/class source.
+- `ctxloop_pack(task,budget)`: context pack under token budget; session-aware deduplication.
+- `ctxloop_impact(name,depth)`: callers/dependencies and blast radius.
+- `ctxloop_outline(path)`: symbol map for a large file.
+- `ctxloop_route(task,running_tier)`: route recommendation; **does not itself switch an agent model**.
+- `ctxloop_savings()`: savings ledger and estimates.
 
 ## Important distinctions
 - Graphify supplies parsing/graph capabilities and may have its own MCP/agent features; avoid claims of exclusivity.
 - Semantic search embeds symbol metadata plus the start of its body; query embedding and node vectors are matched, merged with keyword ranking via reciprocal rank fusion, then graph-expanded. Hybrid search does **not** add a new MCP tool.
 - Model routing: Claude Code can delegate through configured subagents; Codex launcher can choose a model; Copilot routing is limited. Verify actual model from execution evidence; only count verified savings.
-- `graphsnip bench` uses an estimated grep/read baseline; `graphsnip ab` measures headless Claude Code real reported usage for read-only Q&A, not code-change success. Never equate 'expected symbol found' with correct completed code.
+- `ctxloop bench` uses an estimated grep/read baseline; `ctxloop ab` measures headless Claude Code real reported usage for read-only Q&A, not code-change success. Never equate 'expected symbol found' with correct completed code.
 - Graph-grounded multi-step **planning** is a roadmap idea unless a working implementation is separately demonstrated.
 - Existing README has stale codegraf URLs and package repository metadata; fix separately before publication.
 

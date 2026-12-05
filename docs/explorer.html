@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>graphsnip explorer</title>
+<title>ctxloop explorer</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#121826;--mut:#5b6577;--line:#e3e6ec;--brand:#0f766e;--brand2:#14b8a6;--grep:#94a3b8;--gfy:#60a5fa;--gfyread:#6366f1;--cg:#0f766e;--warn:#b45309}
 :root:not([data-theme="light"]){}
@@ -36,7 +36,7 @@ select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--li
 </head>
 <body>
 <div class="wrap">
-  <h1>See what Graphify gives you, and what graphsnip adds</h1>
+  <h1>See what Graphify gives you, and what ctxloop adds</h1>
   <p class="lead">Pick a layer to see the tokens an agent puts in context for the same question, then move the sliders to estimate your own monthly numbers. Everything below starts from measured benchmark results, not guesses.</p>
 
   <section class="card">
@@ -56,7 +56,7 @@ select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--li
         <div class="sl"><label for="q">Code questions per day</label><output id="qo"></output><input id="q" type="range" min="1" max="300" value="40"></div>
         <div class="sl"><label for="d">Working days per month</label><output id="do"></output><input id="d" type="range" min="1" max="31" value="21"></div>
         <div class="sl"><label for="p">Input price per million tokens</label><output id="po"></output><input id="p" type="range" min="0.25" max="15" step="0.25" value="3"><small>Use your model's real price. Output tokens and caching discounts are not modelled.</small></div>
-        <div class="sl"><label for="r">Share of questions the router sends to the light model</label><output id="ro"></output><input id="r" type="range" min="0" max="100" value="60"><small>Lookups and explanations can go to a cheaper model; refactors stay on the stronger one. Measure yours with <code>graphsnip report</code>.</small></div>
+        <div class="sl"><label for="r">Share of questions the router sends to the light model</label><output id="ro"></output><input id="r" type="range" min="0" max="100" value="60"><small>Lookups and explanations can go to a cheaper model; refactors stay on the stronger one. Measure yours with <code>ctxloop report</code>.</small></div>
         <div class="sl"><label for="l">Light model price as a share of your main model</label><output id="lo"></output><input id="l" type="range" min="5" max="100" value="33"></div>
         <div class="sl"><label for="c">Advanced: times each result is re-sent as the chat continues</label><output id="co"></output><input id="c" type="range" min="1" max="20" value="1"><small>1 = counted once, the conservative default. In real sessions, results that stay in context are re-sent every turn, so the gap grows.</small></div>
       </div>
@@ -73,19 +73,19 @@ select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--li
 
   <section class="card" id="tasksCard">
     <h2>3 · The measured questions</h2>
-    <div style="overflow:auto"><table><thead><tr><th>Question</th><th class="r">grep + read</th><th class="r">Graphify + read</th><th class="r">graphsnip</th><th class="r">Saved</th></tr></thead><tbody id="tasks"></tbody></table></div>
-    <p class="note">Tokens estimated as characters / 4. "Answered" means the expected symbol appears, and for graphsnip its source code too; all approaches found the symbols on these questions, so the difference is the cost, not the answer.</p>
+    <div style="overflow:auto"><table><thead><tr><th>Question</th><th class="r">grep + read</th><th class="r">Graphify + read</th><th class="r">ctxloop</th><th class="r">Saved</th></tr></thead><tbody id="tasks"></tbody></table></div>
+    <p class="note">Tokens estimated as characters / 4. "Answered" means the expected symbol appears, and for ctxloop its source code too; all approaches found the symbols on these questions, so the difference is the cost, not the answer.</p>
   </section>
 
   <section class="card">
     <h2>4 · Who does what</h2>
     <div class="layer">
       <div><b>Graphify</b> parses your code (tree-sitter, no LLM, runs locally) into a knowledge graph: symbols, calls, inheritance, communities, an interactive <code>graph.html</code>. Its query returns a map of where things are, without the source.</div>
-      <div><b>graphsnip</b> sits on top and returns the exact code of one symbol or a ranked, token-budgeted context pack, so the agent does not read whole files afterwards. It also suppresses repeats, adds hooks and slash commands for Claude Code, Copilot and Codex, and keeps an honest savings ledger.</div>
+      <div><b>ctxloop</b> sits on top and returns the exact code of one symbol or a ranked, token-budgeted context pack, so the agent does not read whole files afterwards. It also suppresses repeats, adds hooks and slash commands for Claude Code, Copilot and Codex, and keeps an honest savings ledger.</div>
       <div><b>Routing</b> sends light questions to a cheaper model tier and hands hard ones to a stronger one. It saves dollars per token, not tokens, and is only counted when the running model matched the decision.</div>
     </div>
   </section>
-  <p class="note">Numbers: Flask and Express public repositories, measured with <code>graphsnip bench</code>. Baseline = grep the question's terms, read the top 8 matching files in full. Your repository will differ.</p>
+  <p class="note">Numbers: Flask and Express public repositories, measured with <code>ctxloop bench</code>. Baseline = grep the question's terms, read the top 8 matching files in full. Your repository will differ.</p>
 </div>
 <script>
 var DATA = {"flask": {"name": "Flask (Python)", "totals": {"tasks": 8, "naive": 366565, "gfy": 13008, "gfyread": 164491, "gs": 17869}, "tasks": [{"q": "how does setupmethod work and what does it depend on", "n": 48493, "g": 25922, "s": 3752}, {"q": "what breaks if I change AppContext", "n": 62932, "g": 23628, "s": 1546}, {"q": "where is FlaskClient defined and where is it used", "n": 48649, "g": 30993, "s": 2237}, {"q": "how does get_db work and what does it depend on", "n": 20738, "g": 15525, "s": 3791}, {"q": "what breaks if I change SessionInterface", "n": 45816, "g": 22803, "s": 1603}, {"q": "where is FlaskGroup defined and where is it used", "n": 56918, "g": 32836, "s": 2070}, {"q": "how does JSONTag work and what does it depend on", "n": 36896, "g": 8174, "s": 2320}, {"q": "what breaks if I change render_template", "n": 46123, "g": 4610, "s": 550}]}, "express": {"name": "Express (JavaScript)", "totals": {"tasks": 8, "naive": 165832, "gfy": null, "gfyread": 58553, "gs": 8955}, "tasks": null}};
@@ -93,7 +93,7 @@ var LAYERS = [
  {k:"naive", name:"No graph (grep + read)", col:"var(--grep)", code:true, note:"What an agent does with no graph: grep the terms, read the top 8 matching files in full."},
  {k:"gfy", name:"Graphify query alone", col:"var(--gfy)", code:false, note:"A map of where things are and how they connect. Cheap, but it contains no source code, so the agent still has to read files."},
  {k:"gfyread", name:"Graphify + read files", col:"var(--gfyread)", code:true, note:"Graphify's map, then reading the whole files its top hits point to (3 files max)."},
- {k:"gs", name:"graphsnip", col:"var(--cg)", code:true, note:"Exact code of the relevant symbols, ranked and budgeted, in the same step as the map."}
+ {k:"gs", name:"ctxloop", col:"var(--cg)", code:true, note:"Exact code of the relevant symbols, ranked and budgeted, in the same step as the map."}
 ];
 var repoSel=document.getElementById("repo"), layerBox=document.getElementById("layers");
 Object.keys(DATA).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=DATA[k].name;repoSel.appendChild(o)});
@@ -130,13 +130,13 @@ function calc(){
   var rk=state.repo,n=q*d*c;
   var tN=perQ(rk,"naive")*n, tG=perQ(rk,"gs")*n, tR=perQ(rk,"gfyread")*n;
   var cN=tN/1e6*p, cR=tR/1e6*p, cG=tG/1e6*p;
-  var cGroute=cG*(1-r)+cG*r*l;               // share r of graphsnip tokens billed at the light price
+  var cGroute=cG*(1-r)+cG*r*l;               // share r of ctxloop tokens billed at the light price
   var savedTok=tN-tG, savedUsd=cN-cGroute;
   document.getElementById("saved").textContent=usd(savedUsd);
   document.getElementById("savedSub").textContent="vs grep + read, graph + routing";
   document.getElementById("tok").textContent=(savedTok/1e6).toFixed(2)+"M";
   document.getElementById("tokSub").textContent=(tN/1e6).toFixed(2)+"M tokens → "+(tG/1e6).toFixed(2)+"M";
-  var items=[["grep + read",cN,"var(--grep)"],["Graphify + read",cR,"var(--gfyread)"],["graphsnip",cG,"var(--cg)"],["graphsnip + routing",cGroute,"var(--brand2)"]];
+  var items=[["grep + read",cN,"var(--grep)"],["Graphify + read",cR,"var(--gfyread)"],["ctxloop",cG,"var(--cg)"],["ctxloop + routing",cGroute,"var(--brand2)"]];
   var mx=Math.max.apply(null,items.map(function(i){return i[1]})), box=document.getElementById("cost"); box.innerHTML='<div class="note" style="margin:0 0 4px">Estimated monthly input cost</div>';
   items.forEach(function(i){var row=document.createElement("div");row.className="row";row.style.gridTemplateColumns="140px 1fr 80px";
     row.innerHTML='<div>'+i[0]+'</div><div class="bar"><i style="width:'+Math.max(1.2,100*i[1]/mx)+'%;background:'+i[2]+'"></i></div><div class="num">'+usd(i[1])+'</div>';box.appendChild(row)});

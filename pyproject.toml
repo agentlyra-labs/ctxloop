@@ -22,7 +22,6 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 ctxloop = "ctxloop:main"
-graphsnip = "graphsnip.cli:main"
 
 [project.urls]
 Repository = "https://github.com/naubadnithinkumar/ctxloop"
@@ -31,7 +30,7 @@ Repository = "https://github.com/naubadnithinkumar/ctxloop"
 where = ["src"]
 
 [tool.setuptools.package-data]
-graphsnip = ["py.typed"]
+ctxloop = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

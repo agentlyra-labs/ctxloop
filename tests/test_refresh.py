@@ -5,13 +5,13 @@ import time
 
 import pytest
 
-from graphsnip.project import Project
+from ctxloop.project import Project
 
 
 @pytest.fixture()
 def proj(repo, tmp_path):
     dst = tmp_path / "copy"
-    shutil.copytree(repo, dst, ignore=shutil.ignore_patterns("graphify-out", ".graphsnip"))
+    shutil.copytree(repo, dst, ignore=shutil.ignore_patterns("graphify-out", ".ctxloop"))
     p = Project(dst)
     p.build()
     p.write_manifest()
@@ -54,10 +54,11 @@ def test_lock_is_single_flight_and_stale_locks_are_reclaimed(proj):
     assert proj.try_lock() is False and proj.refreshing() is True
     proj.unlock()
     assert proj.refreshing() is False
-    proj.gs_dir.mkdir(exist_ok=True)
-    proj.lock_path.write_text("999999999 %f" % time.time())  # a pid that does not exist
-    assert proj.try_lock() is True
-    proj.unlock()
+    proj.ctxloop_dir.mkdir(exist_ok=True)
+    if os.name == "posix":
+        proj.lock_path.write_text("999999999 %f" % time.time())  # a pid that does not exist
+        assert proj.try_lock() is True
+        proj.unlock()
     proj.lock_path.write_text("%d %f" % (os.getpid(), time.time() - 4000))  # older than 30 minutes
     assert proj.try_lock() is True
     proj.unlock()

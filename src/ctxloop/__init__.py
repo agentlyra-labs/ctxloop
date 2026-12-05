@@ -1,7 +1,8 @@
-"""CtxLoop public package; legacy implementation remains in graphsnip."""
-from graphsnip import __version__
+"""CtxLoop engineering intelligence."""
+
+__version__ = "0.3.2"
 
 
 def main(argv=None):
-    from graphsnip.cli import main as run
+    from ctxloop.cli import main as run
     return run(argv, prog="ctxloop")

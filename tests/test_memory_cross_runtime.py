@@ -4,10 +4,10 @@ import shutil
 
 import pytest
 
-from graphsnip.memory_client import MemoryClient, MemoryRequestError
+from ctxloop.memory_client import MemoryClient, MemoryRequestError
 
 
-@pytest.mark.skipif(os.environ.get("GRAPHSNIP_TEST_MEMORY_ENGINE") != "1",
+@pytest.mark.skipif(os.environ.get("CTXLOOP_TEST_MEMORY_ENGINE") != "1",
                     reason="requires independently installed Memory Engine")
 def test_real_memory_engine(tmp_path):
     assert shutil.which("memory-engine"), "Memory Engine CLI must be installed"
@@ -37,17 +37,17 @@ def test_real_memory_engine(tmp_path):
     assert client.retrieve("pagination", "project") == []
 
 
-@pytest.mark.skipif(os.environ.get("GRAPHSNIP_TEST_MEMORY_ENGINE") != "1",
+@pytest.mark.skipif(os.environ.get("CTXLOOP_TEST_MEMORY_ENGINE") != "1",
                     reason="requires independently installed Memory Engine")
 def test_real_memory_context_pack(repo, tmp_path):
     import json
-    from graphsnip.engine import Engine
-    from graphsnip.ledger import summarize_memory
+    from ctxloop.engine import Engine
+    from ctxloop.ledger import summarize_memory
 
     root = tmp_path / "copy"
     shutil.copytree(repo, root, ignore=shutil.ignore_patterns(".memory-engine"))
     engine = Engine(root, auto_refresh=False)
-    config = engine.p.gs_dir / "config.json"
+    config = engine.p.ctxloop_dir / "config.json"
     config.write_text(json.dumps({"memory": {"enabled": True, "context": "project", "skills": True}}))
     client = MemoryClient(root)
     item = client.request("record", value={
