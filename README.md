@@ -458,6 +458,8 @@ ctxloop report --open             # "Measured A/B (real runs)" card + headline K
 | `ctxloop migrate --prompts [--rollback]` | rename generated project-local Claude and Copilot prompts and Claude agents, with exact backups |
 | `ctxloop migrate --codex-user [--rollback]` | explicitly migrate the generated user-level Codex registration and prompt while preserving the registered project path |
 | `ctxloop contract` | discover contract version 1, local CLI operations, and MCP tool input schemas as JSON |
+| `ctxloop memory-suggestions` | filter and deduplicate execution observations through the local Memory Engine using versioned JSON on stdin |
+| `ctxloop memory-evidence` | submit a reviewed local execution candidate using versioned JSON on stdin |
 | `ctxloop snapshot [--html]` | read bounded graph and report metadata as contract-versioned JSON, or stream an existing offline report |
 | `ctxloop dashboard [--parent-origin URL]` | start a private loopback preview of an existing offline report, print the session URL as JSON, and stop when the parent closes stdin |
 | `ctxloop dashboard --live [--parent-origin URL]` | render project state on demand with section navigation, refresh, graph exploration, and local memory search and skill proposals when enabled |

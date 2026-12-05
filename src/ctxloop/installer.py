@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,7 +23,6 @@ BEGIN = "<!-- ctxloop:begin -->"
 END = "<!-- ctxloop:end -->"
 TOML_BEGIN = "# ctxloop:begin"
 TOML_END = "# ctxloop:end"
-HOOK_MARK = "ctxloop hook"
 SERVER = "ctxloop"
 CLIENTS = ("claude", "copilot", "codex")
 
@@ -163,7 +165,33 @@ def _hook_command() -> str:
     exe = shutil.which("ctxloop")
     if _PORTABLE:
         return "ctxloop hook pretooluse"
-    return f"{exe} hook pretooluse" if exe else f"{sys.executable} -m ctxloop hook pretooluse"
+    args = [exe] if exe else [sys.executable, "-m", "ctxloop"]
+    args += ["hook", "pretooluse"]
+    return subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
+
+
+def _owned_hook(hook: dict) -> bool:
+    command = hook.get("command", "")
+    suffix = " hook pretooluse"
+    if not isinstance(command, str) or not command.endswith(suffix):
+        return False
+    launcher = command.removesuffix(suffix)
+    module = launcher.endswith(" -m ctxloop")
+    executable = launcher.removesuffix(" -m ctxloop") if module else launcher
+    name = re.split(r"[/\\]", executable.strip("\"'"))[-1].casefold()
+    return (name.startswith("python") or name == Path(sys.executable).name.casefold()) if module else name in ("ctxloop", "ctxloop.exe")
+
+
+def _without_owned_hooks(groups: list) -> list:
+    retained = []
+    for group in groups:
+        hooks = group.get("hooks", [])
+        others = [hook for hook in hooks if not _owned_hook(hook)]
+        if others == hooks:
+            retained.append(group)
+        elif others:
+            retained.append({**group, "hooks": others})
+    return retained
 
 
 # ---------------------------------------------------------------- text helpers
@@ -257,7 +285,7 @@ def _claude(root: Path, plan: Plan, allow_tools: bool, strict: bool) -> None:
         p = root / ".claude" / "settings.json"
         d = _load_json(p)
         pre = d.setdefault("hooks", {}).setdefault("PreToolUse", [])
-        pre[:] = [g for g in pre if not any(HOOK_MARK in (h.get("command", "")) for h in g.get("hooks", []))]
+        pre[:] = _without_owned_hooks(pre)
         pre.append({"matcher": "Read|Grep|Bash", "hooks": [{"type": "command", "command": _hook_command()}]})
         if allow_tools:
             allow = d.setdefault("permissions", {}).setdefault("allow", [])
@@ -319,7 +347,7 @@ def _codex(root: Path, plan: Plan, scope: str) -> None:
     cmd, args = _command(root)
     if scope == "user":
         cfg = Path.home() / ".codex" / "config.toml"
-        args = ["serve", "--root", str(root)] if cmd.endswith("ctxloop") else ["-m", "ctxloop", "serve", "--root", str(root)]
+        args = [*args[:-1], str(root)]
     else:
         cfg = root / ".codex" / "config.toml"
     plan.add(cfg, f"register MCP server '{SERVER}' ({scope} config)",
@@ -397,8 +425,8 @@ def uninstall(root: str, clients: list[str], codex_scope: str = "project") -> li
         if p.exists():
             d = _load_json(p)
             pre = d.get("hooks", {}).get("PreToolUse", [])
-            keep = [g for g in pre if not any(HOOK_MARK in h.get("command", "") for h in g.get("hooks", []))]
-            if len(keep) != len(pre):
+            keep = _without_owned_hooks(pre)
+            if keep != pre:
                 d["hooks"]["PreToolUse"] = keep
                 if not keep:
                     d["hooks"].pop("PreToolUse")

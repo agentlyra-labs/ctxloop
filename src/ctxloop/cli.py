@@ -517,14 +517,17 @@ def cmd_memory_evidence(args) -> int:
         if len(raw) > 65_536:
             raise ValueError("Execution evidence exceeds the size limit.")
         request = json.loads(raw)
-        if not isinstance(request, dict) or set(request) != {"contractVersion", "runId", "value"}:
+        extracting = args.cmd == "memory-suggestions"
+        required = {"contractVersion", "observations"} if extracting else {"contractVersion", "runId", "value"}
+        if not isinstance(request, dict) or set(request) != required:
             raise ValueError("Invalid execution evidence request.")
         if type(request["contractVersion"]) is not int or request["contractVersion"] != 1:
             raise ValueError("Unsupported execution evidence contract.")
-        candidate = MemoryClient(project.root).request(
-            "recordExecution", runId=request["runId"], value=request["value"],
-        )
-        _json_result(candidate=candidate)
+        client = MemoryClient(project.root)
+        if extracting:
+            _json_result(candidates=client.request("extractExecutionCandidates", observations=request["observations"]))
+        else:
+            _json_result(candidate=client.request("recordExecution", runId=request["runId"], value=request["value"]))
     except (OSError, ValueError, MemoryRequestError, MemoryUnavailable) as error:
         print(f"Cannot record execution evidence: {error}", file=sys.stderr)
         return 1
@@ -605,6 +608,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
 
     add("contract", cmd_contract, "describe the versioned local integration interface as JSON")
     add("memory-evidence", cmd_memory_evidence, "record a reviewed execution candidate from versioned JSON on stdin")
+    add("memory-suggestions", cmd_memory_evidence, "extract safe execution learning suggestions from versioned JSON on stdin")
     sp = add("dashboard", cmd_dashboard, "serve a private offline dashboard session on loopback")
     sp.add_argument("--parent-origin", help="allow framing by this exact loopback Workbench origin")
     sp.add_argument("--live", action="store_true", help="render the current project state on each request")

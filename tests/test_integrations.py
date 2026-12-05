@@ -95,6 +95,24 @@ def test_uninstall_restores_user_content(tmp_path):
     assert "ctxloop" not in (tmp_path / ".claude" / "settings.json").read_text()
 
 
+def test_installed_executable_hook_is_idempotent_and_keeps_sibling_hooks(tmp_path, monkeypatch):
+    executable = str(tmp_path / "Program Files" / "ctxloop.EXE")
+    monkeypatch.setattr(installer.shutil, "which", lambda _command: executable)
+    settings = tmp_path / ".claude" / "settings.json"
+    installer.install(str(tmp_path), ["claude"])
+    snapshot = settings.read_bytes()
+    installer.install(str(tmp_path), ["claude"])
+    assert settings.read_bytes() == snapshot
+    config = json.loads(snapshot)
+    sibling = {"type": "command", "command": "user-hook"}
+    config["hooks"]["PreToolUse"][0]["hooks"].append(sibling)
+    settings.write_text(json.dumps(config), encoding="utf-8")
+    installer.uninstall(str(tmp_path), ["claude"])
+    assert json.loads(settings.read_text())["hooks"]["PreToolUse"] == [
+        {"matcher": "Read|Grep|Bash", "hooks": [sibling]},
+    ]
+
+
 def test_install_rejects_unknown_client_and_bad_json(tmp_path):
     import pytest
 
