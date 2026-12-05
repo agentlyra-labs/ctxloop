@@ -150,7 +150,7 @@ def test_live_action_rejects_wrong_origin_and_csrf(tmp_path):
                         await page.waitForSelector('a[href="#skills"][aria-current="page"]');
                         await page.getByRole('button', {name: 'Light mode'}).click();
                         await page.waitForSelector('html[data-color-theme="light"]', {state:'attached'});
-                        await page.getByRole('link', {name: /Memory Engine/}).click();
+                        await page.getByRole('link', {name: /Memory & Learnings/}).click();
                         await page.getByLabel('Search memories').fill('example');
                         await page.getByRole('button', {name: 'Search memories'}).click();
                         await page.waitForSelector('#memory [role="status"]');
