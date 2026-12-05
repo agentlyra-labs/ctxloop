@@ -470,11 +470,16 @@ def cmd_doctor(a) -> int:
 
 
 def cmd_migrate(args) -> int:
-    from ctxloop.migration import migrate, rollback
+    from ctxloop.migration import migrate, migrate_mcp_configs, rollback
 
     try:
-        operation = rollback if args.rollback else migrate
-        print(operation(Project(args.root).root))
+        root = Project(args.root).root
+        if args.mcp_configs:
+            count = migrate_mcp_configs(root, rollback_changes=args.rollback)
+            print(f"Updated {count} project MCP configuration file(s).")
+        else:
+            operation = rollback if args.rollback else migrate
+            print(operation(root))
     except (OSError, ValueError) as error:
         print(f"Migration failed: {error}", file=sys.stderr)
         return 1
@@ -494,6 +499,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
 
     sp = add("migrate", cmd_migrate, "migrate existing local project state")
     sp.add_argument("--rollback", action="store_true")
+    sp.add_argument("--mcp-configs", action="store_true", help="migrate project-local JSON MCP registrations")
 
     sp = add("init", cmd_init, "build graph + install integrations + benchmark + dashboard")
     sp.add_argument("--clients", default="all", help="claude,copilot,codex or all (default: all)")

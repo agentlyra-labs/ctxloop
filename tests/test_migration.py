@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from ctxloop.migration import migrate, rollback
+from ctxloop.migration import migrate, migrate_mcp_configs, rollback
 from ctxloop.project import Project
 
 
@@ -26,6 +28,31 @@ def test_migration_rejects_invalid_json_without_creating_destination(tmp_path):
     with pytest.raises(ValueError):
         migrate(tmp_path)
     assert not (tmp_path / ".ctxloop").exists()
+
+
+def test_mcp_registration_migration_preserves_other_entries_and_rolls_back(tmp_path):
+    path = tmp_path / ".mcp.json"
+    raw = b'{"mcpServers":{"graphsnip":{"command":"graphsnip","args":["serve","--root","."]},"other":{"command":"other"}}}'
+    path.write_bytes(raw)
+    assert migrate_mcp_configs(tmp_path) == 1
+    servers = json.loads(path.read_bytes())["mcpServers"]
+    assert set(servers) == {"ctxloop", "other"}
+    assert servers["other"] == {"command": "other"}
+    assert servers["ctxloop"]["args"] == ["-m", "ctxloop", "serve", "--root", "."]
+    assert migrate_mcp_configs(tmp_path) == 0
+    assert migrate_mcp_configs(tmp_path, rollback_changes=True) == 1
+    assert path.read_bytes() == raw
+    assert migrate_mcp_configs(tmp_path, rollback_changes=True) == 0
+
+
+def test_mcp_rollback_refuses_to_overwrite_later_edits(tmp_path):
+    path = tmp_path / ".mcp.json"
+    path.write_text('{"mcpServers":{"graphsnip":{"command":"graphsnip","args":["serve","--root","."]}}}')
+    migrate_mcp_configs(tmp_path)
+    path.write_text("{}")
+    with pytest.raises(ValueError, match="changed since migration"):
+        migrate_mcp_configs(tmp_path, rollback_changes=True)
+    assert path.read_text() == "{}"
 
 
 def test_project_reads_are_confined_to_the_project(tmp_path):
