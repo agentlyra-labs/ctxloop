@@ -2,7 +2,8 @@ import json
 import subprocess
 import sys
 
-from ctxloop.mcp_server import TOOLS
+from ctxloop.mcp_server import TOOLS, handle
+from ctxloop.engine import Result
 from ctxloop.contract import graph_snapshot, report_preview
 from ctxloop.project import Project
 from ctxloop.cli import main
@@ -72,3 +73,20 @@ def test_json_operations_use_the_same_contract_version(tmp_path, capsys, monkeyp
     monkeypatch.setattr(retrieval, "run_eval", lambda root, tasks: {"tasks": []})
     assert main(["eval", "--json", *root]) == 0
     assert json.loads(capsys.readouterr().out) == {"contractVersion": 1, "evaluation": {"tasks": []}}
+
+
+def test_mcp_returns_versioned_data_alongside_compatible_text():
+    class ContextEngine:
+        def pack(self, task, budget):
+            assert (task, budget) == ("example", 500)
+            return Result(text="code", returned=12, baseline=24, files=["app.py"])
+
+    reply = handle(ContextEngine(), {
+        "id": 1, "method": "tools/call",
+        "params": {"name": "ctxloop_pack", "arguments": {"task": "example", "budget": 500}},
+    })["result"]
+    assert reply["content"] == [{"type": "text", "text": "code"}]
+    assert reply["structuredContent"] == {
+        "contractVersion": 1, "operation": "ctxloop_pack", "trusted": False, "text": "code",
+        "data": {"ok": True, "files": ["app.py"], "returnedTokens": 12, "baselineTokens": 24, "deduped": False},
+    }

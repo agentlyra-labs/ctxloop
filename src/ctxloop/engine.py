@@ -35,6 +35,7 @@ class Result:
     files: list = field(default_factory=list)
     ok: bool = True
     deduped: bool = False
+    data: dict | None = None
 
     @property
     def saved(self) -> int:
@@ -562,7 +563,9 @@ class Engine:
         else:
             lines.append("advisory only: nothing verified which model is running.")
         text = "\n".join(lines)
-        return Result(text=text, returned=count_tokens(text))
+        return Result(text=text, returned=count_tokens(text), data={
+            "tier": r.tier, "model": model, "score": r.score, "status": status, "reasons": r.reasons,
+        })
 
     def savings(self) -> Result:
         recs = self.ledger.read()
@@ -573,4 +576,4 @@ class Engine:
                  f"for grep+read (baseline) → saved {s['saved']:,} tokens ({s['pct']}%), ≈ ${s['usd_saved']}."]
         for tool, t in sorted(s["by_tool"].items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])):
             lines.append(f"  {tool:<8} {t['calls']:>3} calls · {t['returned']:>7,} vs {t['baseline']:>8,} tokens")
-        return Result(text="\n".join(lines), returned=count_tokens("\n".join(lines)))
+        return Result(text="\n".join(lines), returned=count_tokens("\n".join(lines)), data=s)
