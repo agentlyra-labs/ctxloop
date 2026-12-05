@@ -124,8 +124,13 @@ class Project:
             return str(p).replace("\\", "/")
 
     def read(self, rel: str) -> str | None:
-        p = (self.root / rel)
         try:
+            path = Path(rel)
+            if path.anchor:
+                return None
+            p = (self.root / path).resolve()
+            if not p.is_relative_to(self.root):
+                return None
             if p.stat().st_size > MAX_FILE_BYTES * 3:
                 return None
             return p.read_text(encoding="utf-8", errors="replace")
