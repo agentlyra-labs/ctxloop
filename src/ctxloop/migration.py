@@ -45,7 +45,7 @@ def _migrate_guidance(raw: bytes, relative: str) -> bytes:
         if count != 1 or b"[mcp_servers.graphsnip]" not in body:
             raise ValueError(f"Custom legacy TOML requires manual migration: {relative}")
     managed = (begin + body + end).replace(b"graphsnip", b"ctxloop").replace(b"GraphSnip", b"CtxLoop")
-    return before + re.sub(rb"\bgs_", b"ctxloop_", managed) + after
+    return before + re.sub(rb"(?<![A-Za-z0-9])gs_", b"ctxloop_", managed) + after
 
 
 def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
@@ -170,6 +170,69 @@ def _migrate_registration(raw: bytes, relative: str, group: str) -> bytes:
         "args": ["-m", "ctxloop", "serve", "--root", "."],
     }
     return (json.dumps(config, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+_PROMPTS = (
+    ".claude/commands/graphsnip.md",
+    ".claude/commands/graphsnip-deep.md",
+    ".claude/agents/graphsnip-explorer.md",
+    ".claude/agents/graphsnip-standard.md",
+    ".claude/agents/graphsnip-heavy.md",
+    ".github/prompts/graphsnip.prompt.md",
+    ".github/prompts/graphsnip-deep.prompt.md",
+)
+
+
+def migrate_prompts(root: Path, *, rollback_changes: bool = False) -> int:
+    """Rename installer-owned project prompts, retaining the original bytes."""
+    changes = []
+    for relative in _PROMPTS:
+        old = root / relative
+        new = old.with_name(old.name.replace("graphsnip", "ctxloop"))
+        backup = old.with_name(old.name + ".ctxloop-migration-backup")
+        if any(path.resolve() != path for path in (old, new, backup)):
+            raise ValueError(f"Linked prompt requires manual migration: {relative}")
+        source = backup if rollback_changes else old
+        if not source.is_file():
+            continue
+        raw = source.read_bytes()
+        owned = b"Use the graphsnip code graph (Graphify under the hood)" in raw
+        if old.name == "graphsnip-explorer.md":
+            owned = b"name: graphsnip-explorer" in raw and b"You explore a codebase through the graphsnip tools" in raw
+        if not owned:
+            continue
+        migrated = raw.replace(b"graphsnip", b"ctxloop").replace(b"GraphSnip", b"CtxLoop")
+        migrated = re.sub(rb"(?<![A-Za-z0-9])gs_", b"ctxloop_", migrated)
+        if rollback_changes:
+            if not new.exists() and old.is_file() and old.read_bytes() == raw:
+                continue
+            if not new.is_file() or new.read_bytes() != migrated:
+                raise ValueError(f"Migrated prompt changed or is missing: {relative}")
+            if old.exists() and (not old.is_file() or old.read_bytes() != raw):
+                raise ValueError(f"Original prompt path has been reused: {relative}")
+        else:
+            existing_backup = backup.is_file() and backup.read_bytes() == raw
+            if backup.exists() and not existing_backup:
+                raise ValueError(f"Existing backup differs from source: {relative}")
+            if new.exists() and not (existing_backup and new.is_file() and new.read_bytes() == migrated):
+                raise ValueError(f"CtxLoop prompt already exists: {relative}")
+        changes.append((old, new, backup, raw, migrated))
+
+    for old, new, backup, raw, migrated in changes:
+        if rollback_changes:
+            if not old.exists():
+                with old.open("xb") as handle:
+                    handle.write(raw)
+            new.unlink()
+        else:
+            if not backup.exists():
+                with backup.open("xb") as handle:
+                    handle.write(raw)
+            if not new.exists():
+                with new.open("xb") as handle:
+                    handle.write(migrated)
+            old.unlink()
+    return len(changes)
 
 
 def migrate(root: Path) -> str:

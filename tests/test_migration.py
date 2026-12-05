@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from ctxloop.migration import migrate, migrate_mcp_configs, rollback
+from ctxloop.migration import migrate, migrate_mcp_configs, migrate_prompts, rollback
 from ctxloop.project import Project
 
 
@@ -96,6 +96,39 @@ def test_claude_migration_preserves_unrelated_hooks_and_permissions(tmp_path):
     assert settings["permissions"]["allow"] == ["mcp__ctxloop", "Read"]
     assert migrate_mcp_configs(tmp_path, rollback_changes=True) == 1
     assert path.read_text() == raw
+
+
+def test_prompt_migration_renames_only_installer_owned_files(tmp_path):
+    directory = tmp_path / ".claude" / "commands"
+    directory.mkdir(parents=True)
+    old = directory / "graphsnip.md"
+    custom = directory / "graphsnip-deep.md"
+    new = directory / "ctxloop.md"
+    raw = b"Use the graphsnip code graph (Graphify under the hood)\nmcp__graphsnip__gs_pack\n"
+    old.write_bytes(raw)
+    custom.write_text("My custom prompt")
+    assert migrate_prompts(tmp_path) == 1
+    assert not old.exists()
+    assert b"mcp__ctxloop__ctxloop_pack" in new.read_bytes()
+    assert custom.read_text() == "My custom prompt"
+    assert migrate_prompts(tmp_path) == 0
+    assert migrate_prompts(tmp_path, rollback_changes=True) == 1
+    assert old.read_bytes() == raw
+    assert not new.exists()
+    assert migrate_prompts(tmp_path, rollback_changes=True) == 0
+
+
+def test_prompt_migration_refuses_to_replace_an_existing_prompt(tmp_path):
+    directory = tmp_path / ".github" / "prompts"
+    directory.mkdir(parents=True)
+    old = directory / "graphsnip.prompt.md"
+    old.write_text("Use the graphsnip code graph (Graphify under the hood)")
+    new = directory / "ctxloop.prompt.md"
+    new.write_text("User-authored prompt")
+    with pytest.raises(ValueError, match="already exists"):
+        migrate_prompts(tmp_path)
+    assert old.exists()
+    assert new.read_text() == "User-authored prompt"
 
 
 def test_project_reads_are_confined_to_the_project(tmp_path):
