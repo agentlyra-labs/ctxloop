@@ -474,7 +474,19 @@ def cmd_migrate(args) -> int:
 
     try:
         root = Project(args.root).root
-        if args.prompts:
+        if args.codex_user:
+            from pathlib import Path
+
+            from ctxloop.installer import _codex_prompt_path
+
+            count = migrate_mcp_configs(
+                Path.home().resolve() / ".codex", rollback_changes=args.rollback, user_codex=True,
+            )
+            count += migrate_prompts(
+                _codex_prompt_path().parent.absolute(), rollback_changes=args.rollback, user_codex=True,
+            )
+            print(f"Updated {count} user-level Codex file(s).")
+        elif args.prompts:
             count = migrate_prompts(root, rollback_changes=args.rollback)
             print(f"Updated {count} project prompt file(s).")
         elif args.mcp_configs:
@@ -505,6 +517,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
     scope = sp.add_mutually_exclusive_group()
     scope.add_argument("--mcp-configs", action="store_true", help="migrate project-local MCP configuration and guidance")
     scope.add_argument("--prompts", action="store_true", help="migrate generated project-local prompts and agents")
+    scope.add_argument("--codex-user", action="store_true", help="migrate the generated user-level Codex config and prompt")
 
     sp = add("init", cmd_init, "build graph + install integrations + benchmark + dashboard")
     sp.add_argument("--clients", default="all", help="claude,copilot,codex or all (default: all)")

@@ -1,4 +1,5 @@
 import json
+import sys
 
 import pytest
 
@@ -129,6 +130,24 @@ def test_prompt_migration_refuses_to_replace_an_existing_prompt(tmp_path):
         migrate_prompts(tmp_path)
     assert old.exists()
     assert new.read_text() == "User-authored prompt"
+
+
+def test_user_codex_migration_preserves_the_registered_absolute_project(tmp_path):
+    path = tmp_path / "config.toml"
+    project = str(tmp_path / "graphsnip demo")
+    args = json.dumps(["serve", "--root", project])
+    original = (
+        '# graphsnip:begin\n[mcp_servers.graphsnip]\ncommand = "graphsnip"\n'
+        f'args = {args}\n[profiles.graphsnip-light]\nmodel = "graphsnip-demo"\n# graphsnip:end\n'
+    ).encode()
+    path.write_bytes(original)
+    assert migrate_mcp_configs(tmp_path, user_codex=True) == 1
+    migrated = path.read_bytes()
+    assert json.dumps(sys.executable).encode() in migrated
+    assert json.dumps(["-m", "ctxloop", "serve", "--root", project]).encode() in migrated
+    assert b'[profiles.ctxloop-light]\nmodel = "graphsnip-demo"' in migrated
+    assert migrate_mcp_configs(tmp_path, user_codex=True, rollback_changes=True) == 1
+    assert path.read_bytes() == original
 
 
 def test_project_reads_are_confined_to_the_project(tmp_path):

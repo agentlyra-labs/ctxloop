@@ -456,6 +456,7 @@ ctxloop report --open             # "Measured A/B (real runs)" card + headline K
 | `ctxloop migrate [--rollback]` | copy existing project state to the new namespace, or archive the migrated copy while retaining the original |
 | `ctxloop migrate --mcp-configs [--rollback]` | migrate generated project MCP registrations and marked guidance for Claude, VS Code, and Codex, with byte-for-byte backups |
 | `ctxloop migrate --prompts [--rollback]` | rename generated project-local Claude and Copilot prompts and Claude agents, with exact backups |
+| `ctxloop migrate --codex-user [--rollback]` | explicitly migrate the generated user-level Codex registration and prompt while preserving the registered project path |
 
 Every query command prints `~N tokens returned vs ~M for grep+read → saved P%` to stderr.
 </details>

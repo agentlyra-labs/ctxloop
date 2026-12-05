@@ -10,8 +10,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-def _migrate_guidance(raw: bytes, relative: str) -> bytes:
-    toml = relative == ".codex/config.toml"
+def _migrate_guidance(raw: bytes, relative: str, *, user_codex: bool = False) -> bytes:
+    toml = user_codex or relative == ".codex/config.toml"
     begin, end = (
         (b"# graphsnip:begin", b"# graphsnip:end")
         if toml else (b"<!-- graphsnip:begin -->", b"<!-- graphsnip:end -->")
@@ -31,10 +31,11 @@ def _migrate_guidance(raw: bytes, relative: str) -> bytes:
         newline = b"\r\n" if b"\r\n" in body else b"\n"
         def replace_command(match: re.Match[bytes]) -> bytes:
             command, args = (json.loads(value) for value in match.groups())
-            _validate_launcher(command, args, relative)
+            _validate_launcher(command, args, relative, user_codex=user_codex)
+            migrated_args = ["-m", "ctxloop", "serve", "--root", args[-1]]
             return (
                 b"command = " + json.dumps(sys.executable).encode() + newline
-                + b'args = ["-m", "ctxloop", "serve", "--root", "."]'
+                + b"args = " + json.dumps(migrated_args).encode()
             )
 
         body, count = re.subn(
@@ -44,11 +45,15 @@ def _migrate_guidance(raw: bytes, relative: str) -> bytes:
         )
         if count != 1 or b"[mcp_servers.graphsnip]" not in body:
             raise ValueError(f"Custom legacy TOML requires manual migration: {relative}")
-    managed = (begin + body + end).replace(b"graphsnip", b"ctxloop").replace(b"GraphSnip", b"CtxLoop")
-    return before + re.sub(rb"(?<![A-Za-z0-9])gs_", b"ctxloop_", managed) + after
+        managed = body.replace(b"[mcp_servers.graphsnip]", b"[mcp_servers.ctxloop]")
+        managed = managed.replace(b"[profiles.graphsnip-", b"[profiles.ctxloop-")
+    else:
+        managed = body.replace(b"graphsnip", b"ctxloop").replace(b"GraphSnip", b"CtxLoop")
+        managed = re.sub(rb"(?<![A-Za-z0-9])gs_", b"ctxloop_", managed)
+    return before + begin.replace(b"graphsnip", b"ctxloop") + managed + end.replace(b"graphsnip", b"ctxloop") + after
 
 
-def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
+def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False, user_codex: bool = False) -> int:
     """Migrate project-local registrations and managed blocks with exact backups."""
     changes = []
     configs = {
@@ -60,6 +65,8 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
         "AGENTS.md": None,
         ".github/copilot-instructions.md": None,
     }
+    if user_codex:
+        configs = {"config.toml": None}
     for relative, group in configs.items():
         path = root / relative
         backup = path.with_name(path.name + ".ctxloop-migration-backup")
@@ -74,7 +81,7 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
         if relative == ".claude/settings.json":
             migrated = _migrate_claude_settings(raw)
         elif group is None:
-            migrated = _migrate_guidance(raw, relative)
+            migrated = _migrate_guidance(raw, relative, user_codex=user_codex)
         else:
             migrated = _migrate_registration(raw, relative, group)
         if migrated == raw:
@@ -100,7 +107,9 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False) -> int:
     return len(changes)
 
 
-def _validate_launcher(command, args, relative: str) -> None:
+def _validate_launcher(command, args, relative: str, *, user_codex: bool = False) -> None:
+    if user_codex and isinstance(args, list) and args and isinstance(args[-1], str) and Path(args[-1]).is_absolute():
+        args = [*args[:-1], "."]
     if not isinstance(command, str) or args not in (
         ["serve", "--root", "."], ["-m", "graphsnip", "serve", "--root", "."],
     ):
@@ -183,10 +192,10 @@ _PROMPTS = (
 )
 
 
-def migrate_prompts(root: Path, *, rollback_changes: bool = False) -> int:
+def migrate_prompts(root: Path, *, rollback_changes: bool = False, user_codex: bool = False) -> int:
     """Rename installer-owned project prompts, retaining the original bytes."""
     changes = []
-    for relative in _PROMPTS:
+    for relative in (("graphsnip.md",) if user_codex else _PROMPTS):
         old = root / relative
         new = old.with_name(old.name.replace("graphsnip", "ctxloop"))
         backup = old.with_name(old.name + ".ctxloop-migration-backup")
