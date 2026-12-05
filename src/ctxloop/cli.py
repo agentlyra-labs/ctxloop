@@ -410,7 +410,7 @@ def cmd_init(a) -> int:
 
 
 def cmd_doctor(a) -> int:
-    from ctxloop.installer import CLIENTS, HOOK_MARK
+    from ctxloop.installer import CLIENTS, has_claude_hook
 
     p = Project(a.root)
     ok = True
@@ -491,7 +491,7 @@ def cmd_doctor(a) -> int:
                     print("    server said: " + r["stderr"].replace("\n", "\n    "))
         print("  If every server above starts but the assistant still has no ctxloop tools, the app has not started or trusted it:")
         print("  Claude Code: run /mcp and approve it. VS Code: Command Palette > 'MCP: List Servers' > start/trust ctxloop, then 'Configure Tools'.")
-    hook_on = st.exists() and HOOK_MARK in st.read_text(encoding="utf-8", errors="ignore")
+    hook_on = st.exists() and has_claude_hook(st)
     print(f"{'✓' if hook_on else '·'} claude hook: {'installed' if hook_on else 'not installed'}  (mode: {p.config()['mode']})")
     print("\nAll good." if ok else "\nSome checks failed; see arrows above.")
     return 0 if ok else 1

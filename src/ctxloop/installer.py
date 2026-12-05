@@ -178,6 +178,10 @@ def _owned_hook(hook: dict) -> bool:
     launcher = command.removesuffix(suffix)
     module = launcher.endswith(" -m ctxloop")
     executable = launcher.removesuffix(" -m ctxloop") if module else launcher
+    if executable[:1] in ("'", '"') and executable.endswith(executable[0]):
+        executable = executable[1:-1]
+    elif any(character in executable for character in "&|;<>"):
+        return False
     name = re.split(r"[/\\]", executable.strip("\"'"))[-1].casefold()
     return (name.startswith("python") or name == Path(sys.executable).name.casefold()) if module else name in ("ctxloop", "ctxloop.exe")
 
@@ -192,6 +196,11 @@ def _without_owned_hooks(groups: list) -> list:
         elif others:
             retained.append({**group, "hooks": others})
     return retained
+
+
+def has_claude_hook(path: Path) -> bool:
+    groups = _load_json(path).get("hooks", {}).get("PreToolUse", [])
+    return _without_owned_hooks(groups) != groups
 
 
 # ---------------------------------------------------------------- text helpers

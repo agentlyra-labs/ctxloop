@@ -101,6 +101,7 @@ def test_installed_executable_hook_is_idempotent_and_keeps_sibling_hooks(tmp_pat
     settings = tmp_path / ".claude" / "settings.json"
     installer.install(str(tmp_path), ["claude"])
     snapshot = settings.read_bytes()
+    assert installer.has_claude_hook(settings)
     installer.install(str(tmp_path), ["claude"])
     assert settings.read_bytes() == snapshot
     config = json.loads(snapshot)
