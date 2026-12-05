@@ -5,10 +5,28 @@ import secrets
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from ctxloop.contract import CONTRACT_VERSION, report_preview
 from ctxloop.project import GraphError, Project
+from ctxloop.memory_client import MemoryClient, MemoryRequestError, MemoryUnavailable
+
+
+def _memory_action(project: Project, operation: str, value: str) -> str:
+    config = project.config().get("memory")
+    if not isinstance(config, dict) or config.get("enabled") is not True:
+        raise ValueError("Project memory is disabled.")
+    value = value.strip()
+    if operation == "search" and 0 < len(value) <= 500:
+        result = MemoryClient(project.root).request("search", query=value, limit=10)
+    elif operation == "propose" and 0 < len(value) <= 128:
+        result = MemoryClient(project.root).request(
+            "propose", memoryId=value, context=config.get("context", "project"),
+        )
+    else:
+        raise ValueError("Invalid memory or skill action.")
+    rendered = json.dumps(result, ensure_ascii=False, indent=2)
+    return rendered if len(rendered) <= 40_000 else "Result is too large to display."
 
 
 def _frame_ancestor(origin: str | None) -> str:
@@ -27,24 +45,68 @@ def serve_dashboard(project: Project, parent_origin: str | None = None, *, live:
     """Advertise one private session on stdout, then exit when stdin closes."""
     ancestor = _frame_ancestor(parent_origin)
     session = "/" + secrets.token_urlsafe(32) + "/"
+    action_token = secrets.token_urlsafe(32)
 
     class DashboardHandler(BaseHTTPRequestHandler):
+        timeout = 10
+
         def log_message(self, *_args):
             # The path contains a session secret.
             pass
 
-        def do_GET(self):
-            if self.headers.get("Host") != host or not secrets.compare_digest(
+        def _authorized(self):
+            return self.headers.get("Host") == host and secrets.compare_digest(
                 self.path.encode("utf-8"), session.encode("ascii"),
-            ):
+            )
+
+        def do_GET(self):
+            if not self._authorized():
                 self.send_error(404)
                 return
+            self._render()
+
+        def do_POST(self):
+            if not live or not self._authorized():
+                self.send_error(404)
+                return
+            if self.headers.get("Origin") not in ("null", f"http://{host}"):
+                self.send_error(403)
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 4096 or self.headers.get_content_type() != "application/x-www-form-urlencoded":
+                    raise ValueError
+                data = parse_qs(self.rfile.read(size).decode("utf-8"), strict_parsing=True, max_num_fields=3)
+                if set(data) != {"token", "operation", "value"} or any(len(items) != 1 for items in data.values()):
+                    raise ValueError
+            except (UnicodeError, ValueError):
+                self.send_error(400)
+                return
+            if not secrets.compare_digest(data["token"][0].encode("utf-8"), action_token.encode("ascii")):
+                self.send_error(403)
+                return
+            operation = data["operation"][0]
+            if operation not in ("search", "propose"):
+                self.send_error(400)
+                return
+            try:
+                result = _memory_action(project, operation, data["value"][0])
+            except (MemoryRequestError, ValueError) as exc:
+                result = str(exc)
+            except MemoryUnavailable:
+                result = "Local Memory Engine unavailable."
+            self._render((operation, result))
+
+        def _render(self, action_result=None):
             nonce = secrets.token_urlsafe(24) if live else None
             try:
                 if live:
                     from ctxloop.dashboard import build_html
 
-                    html = build_html(project, None, script_nonce=nonce, parent_origin=parent_origin)
+                    html = build_html(
+                        project, None, script_nonce=nonce, parent_origin=parent_origin,
+                        action_token=action_token, action_result=action_result,
+                    )
                 else:
                     html = report_preview(project)
             except (OSError, ValueError, GraphError):
@@ -60,11 +122,12 @@ def serve_dashboard(project: Project, parent_origin: str | None = None, *, live:
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Content-Type-Options", "nosniff")
             scripts = f"script-src 'nonce-{nonce}'; " if nonce else ""
-            sandbox = "sandbox allow-scripts" if nonce else "sandbox"
+            sandbox = "sandbox allow-scripts allow-forms" if nonce else "sandbox"
+            forms = f"http://{host}" if nonce else "'none'"
             self.send_header(
                 "Content-Security-Policy",
                 f"{sandbox}; default-src 'none'; {scripts}style-src 'unsafe-inline'; img-src data:; "
-                f"base-uri 'none'; form-action 'none'; frame-ancestors {ancestor}",
+                f"base-uri 'none'; form-action {forms}; frame-ancestors {ancestor}",
             )
             self.end_headers()
             self.wfile.write(body)
@@ -79,7 +142,8 @@ def serve_dashboard(project: Project, parent_origin: str | None = None, *, live:
         worker = Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            sys.stdin.buffer.read(1)
+            while sys.stdin.buffer.read(4096):
+                pass
         finally:
             server.shutdown()
             worker.join()

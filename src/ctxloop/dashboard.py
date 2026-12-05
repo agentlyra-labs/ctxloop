@@ -656,13 +656,33 @@ def _live_graph(project: Project) -> str:
 
 
 def build_html(project: Project, graph_href: str | None, include_details: bool = True, *,
-               script_nonce: str | None = None, parent_origin: str | None = None) -> str:
+               script_nonce: str | None = None, parent_origin: str | None = None,
+               action_token: str | None = None, action_result: tuple[str, str] | None = None) -> str:
     cfg = project.config()
     price = float(cfg.get("price_per_mtok", 3.0))
     recs = _ledger.Ledger(project.ctxloop_dir).read()
     live = _ledger.summarize(recs, price, sources={"agent", "cli", "shell"})
     mem = _ledger.summarize_memory(recs, sources={"agent", "cli", "shell"})
     inventory, skills = _memory_library(project, cfg.get("memory"), include_details)
+    memory_config = cfg.get("memory")
+    if action_token and isinstance(memory_config, dict) and memory_config.get("enabled") is True:
+        def action_form(section, operation, label, limit):
+            result = ""
+            if action_result and action_result[0] == operation:
+                result = f'<pre class="record" role="status">{e(action_result[1])}</pre>'
+            return (
+                f'<form action="#{section}" method="post">'
+                f'<input type="hidden" name="token" value="{e(action_token)}">'
+                f'<input type="hidden" name="operation" value="{operation}">'
+                f'<label>{label} <input name="value" required maxlength="{limit}"></label> '
+                f'<button class="btn" type="submit">{label}</button></form>{result}'
+            )
+
+        inventory = action_form("memory", "search", "Search memories", 500) + inventory
+        skills = (
+            action_form("skills", "propose", "Propose skill from memory ID", 128)
+            + "<p class=\"sub\">A proposal still requires human approval.</p>" + skills
+        )
     memory_card = (
         '<section class="card" id="memory"><h2>Memory Engine</h2>'
         '<p class="sub">Observed retrieval and context overhead, not causal token savings.</p>'

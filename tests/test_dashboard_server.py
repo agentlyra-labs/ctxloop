@@ -1,14 +1,19 @@
 import json
+import os
 import re
 import subprocess
 import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from html import escape
+from threading import Thread
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 import pytest
 
 from ctxloop.dashboard import _live_graph
+from ctxloop.dashboard_server import _memory_action
 from ctxloop.project import Project
 
 
@@ -87,3 +92,131 @@ def test_graph_labels_are_encoded_for_the_dashboard(tmp_path):
     assert 'id="graph-node"' in html
     assert "<img" not in html
     assert "&lt;img" in html
+
+
+def test_dashboard_actions_only_search_and_propose(tmp_path, monkeypatch):
+    from ctxloop import dashboard_server
+
+    project = Project(tmp_path)
+    project.ctxloop_dir.mkdir()
+    (project.ctxloop_dir / "config.json").write_text('{"memory":{"enabled":true,"context":"test"}}')
+    calls = []
+
+    class Memory:
+        def __init__(self, root):
+            assert root == project.root
+
+        def request(self, operation, **params):
+            calls.append((operation, params))
+            return {"id": "candidate", "status": "pending"}
+
+    monkeypatch.setattr(dashboard_server, "MemoryClient", Memory)
+    assert "candidate" in _memory_action(project, "search", "context")
+    assert "pending" in _memory_action(project, "propose", "memory-id")
+    assert calls == [
+        ("search", {"query": "context", "limit": 10}),
+        ("propose", {"memoryId": "memory-id", "context": "test"}),
+    ]
+    with pytest.raises(ValueError):
+        _memory_action(project, "decideProposal", "memory-id")
+
+
+def test_live_action_rejects_wrong_origin_and_csrf(tmp_path):
+    project = Project(tmp_path)
+    project.ctxloop_dir.mkdir()
+    (project.ctxloop_dir / "config.json").write_text('{"memory":{"enabled":true}}')
+    with subprocess.Popen(
+        [sys.executable, "-m", "ctxloop", "dashboard", "--live"],
+        cwd=tmp_path, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ) as child:
+        try:
+            url = json.loads(child.stdout.readline())["url"]
+            payload = urlencode({"token": "wrong", "operation": "search", "value": "example"}).encode()
+            for origin in ("https://example.test", "null"):
+                request = Request(url, data=payload, headers={"Origin": origin})
+                with pytest.raises(HTTPError, match="403"):
+                    urlopen(request, timeout=5)
+            browser = os.environ.get("CTXLOOP_TEST_BROWSER")
+            playwright = os.environ.get("CTXLOOP_TEST_PLAYWRIGHT")
+            if browser and playwright:
+                script = """
+                    const { chromium } = require(process.argv[1]);
+                    (async () => {
+                      const browser = await chromium.launch({executablePath: process.argv[2], headless: true});
+                      try {
+                        const page = await browser.newPage();
+                        page.setDefaultTimeout(5000);
+                        await page.goto(process.argv[3] + '#skills');
+                        await page.waitForSelector('a[href="#skills"][aria-current="page"]');
+                        await page.getByRole('button', {name: 'Light mode'}).click();
+                        await page.waitForSelector('html[data-color-theme="light"]', {state:'attached'});
+                        await page.getByRole('link', {name: /Memory Engine/}).click();
+                        await page.getByLabel('Search memories').fill('example');
+                        await page.getByRole('button', {name: 'Search memories'}).click();
+                        await page.waitForSelector('#memory [role="status"]');
+                      } finally { await browser.close(); }
+                    })().catch(error => { console.error(error); process.exitCode = 1; });
+                """
+                result = subprocess.run(
+                    ["node", "-e", script, playwright, browser, url], capture_output=True, timeout=30,
+                )
+                assert result.returncode == 0, result.stderr.decode(errors="replace")
+        finally:
+            if child.poll() is None:
+                child.stdin.close()
+                child.wait(timeout=5)
+
+
+def test_embedded_dashboard_accepts_theme_from_its_parent(tmp_path):
+    browser = os.environ.get("CTXLOOP_TEST_BROWSER")
+    playwright = os.environ.get("CTXLOOP_TEST_PLAYWRIGHT")
+    if not browser or not playwright:
+        pytest.skip("Set CTXLOOP_TEST_BROWSER and CTXLOOP_TEST_PLAYWRIGHT to run the browser test.")
+
+    class Parent(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = f'<iframe sandbox="allow-scripts allow-forms" src="{escape(url, quote=True)}"></iframe>'.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Parent) as parent:
+        origin = f"http://127.0.0.1:{parent.server_port}"
+        with subprocess.Popen(
+            [sys.executable, "-m", "ctxloop", "dashboard", "--live", "--parent-origin", origin],
+            cwd=tmp_path, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ) as child:
+            url = json.loads(child.stdout.readline())["url"]
+            worker = Thread(target=parent.serve_forever, daemon=True)
+            worker.start()
+            try:
+                script = """
+                    const { chromium } = require(process.argv[1]);
+                    (async () => {
+                      const browser = await chromium.launch({executablePath: process.argv[2], headless: true});
+                      try {
+                        const page = await browser.newPage();
+                        page.setDefaultTimeout(5000);
+                        await page.goto(process.argv[3]);
+                        const frame = page.frameLocator('iframe');
+                        await frame.getByRole('button', {name:'Light mode'}).waitFor();
+                        await page.locator('iframe').evaluate(node => node.contentWindow.postMessage({
+                          contractVersion: 1, type: 'ctxloop.theme', theme: 'light',
+                        }, '*'));
+                        await frame.getByRole('button', {name:'Dark mode'}).waitFor();
+                        await frame.getByRole('link', {name:'Skills Library'}).click();
+                        await frame.locator('a[href="#skills"][aria-current="page"]').waitFor();
+                      } finally { await browser.close(); }
+                    })().catch(error => { console.error(error); process.exitCode = 1; });
+                """
+                result = subprocess.run(
+                    ["node", "-e", script, playwright, browser, origin], capture_output=True, timeout=30,
+                )
+                assert result.returncode == 0, result.stderr.decode(errors="replace")
+            finally:
+                parent.shutdown()
+                worker.join()
+                child.stdin.close()
+                child.wait(timeout=5)
