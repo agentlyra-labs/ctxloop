@@ -2,7 +2,7 @@ name: Publish CtxLoop to PyPI
 on:
   workflow_dispatch:
   push:
-    tags: [v0.3.3, v0.3.3-pypi]
+    tags: [v0.3.4-pypi]
 permissions:
   contents: read
 jobs:

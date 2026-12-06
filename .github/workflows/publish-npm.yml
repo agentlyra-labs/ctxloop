@@ -1,6 +1,8 @@
 name: Publish CtxLoop to npm
 on:
   workflow_dispatch:
+  push:
+    tags: [v0.3.4-npm]
 permissions:
   contents: read
 jobs:
