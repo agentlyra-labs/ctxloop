@@ -18,7 +18,7 @@ jobs:
           node-version: '22'
       - run: python -m pip install '.[dev]'
       - name: Install pinned standalone engine
-        run: npm install -g @nithin-naubad/memory-engine@0.1.1
+        run: npm install -g https://registry.npmjs.org/@nithin-naubad/memory-engine/-/memory-engine-0.1.1.tgz
       - name: Verify Python to JavaScript protocol
         env:
           PYTHONPATH: src
