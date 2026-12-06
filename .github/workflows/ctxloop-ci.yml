@@ -22,10 +22,11 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install '.[dev]' build twine
-      - run: npm install -g https://github.com/naubadnithinkumar/memory-engine/archive/befb5607a7109d8bcc8160a1947878de09a3d807.tar.gz
+      - run: npm install -g @nithin-naubad/memory-engine@0.1.1
       - run: python -m pytest -q
         env:
           CTXLOOP_TEST_MEMORY_ENGINE: '1'
+          CTXLOOP_TEST_EXECUTION_EVIDENCE: '1'
       - run: ctxloop --version && python -m ctxloop --version
       - run: npm pack --dry-run
         working-directory: npm

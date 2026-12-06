@@ -91,7 +91,7 @@ Use Python 3.10+ and Node.js 22.13+. The following POSIX shell commands install 
 
 ```bash
 pipx install 'git+https://github.com/naubadnithinkumar/ctxloop.git'
-npm install -g https://github.com/naubadnithinkumar/memory-engine/archive/befb5607a7109d8bcc8160a1947878de09a3d807.tar.gz
+npm install -g @nithin-naubad/memory-engine@0.1.1
 command -v ctxloop
 command -v memory-engine
 ```
