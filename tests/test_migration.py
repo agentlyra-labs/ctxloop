@@ -3,8 +3,66 @@ import sys
 
 import pytest
 
-from ctxloop.migration import migrate, migrate_mcp_configs, migrate_prompts, rollback
+from ctxloop.cli import main
+from ctxloop.migration import migrate, migrate_for_init, migrate_mcp_configs, migrate_prompts, rollback
 from ctxloop.project import Project
+
+
+def test_init_adopts_project_state_and_claude_files(tmp_path):
+    source = tmp_path / ".graphsnip"
+    source.mkdir()
+    (source / "config.json").write_text('{"mode":"strict"}')
+    old_prompt = tmp_path / ".claude" / "commands" / "graphsnip.md"
+    old_prompt.parent.mkdir(parents=True)
+    prompt = b"Use the graphsnip code graph (Graphify under the hood)"
+    old_prompt.write_bytes(prompt)
+    mcp = tmp_path / ".mcp.json"
+    raw = b'{"mcpServers":{"graphsnip":{"command":"graphsnip","args":["serve","--root","."]},"other":{}}}'
+    mcp.write_bytes(raw)
+    args = ["init", "--root", str(tmp_path), "--clients", "claude", "--no-build", "--no-bench"]
+
+    assert main([*args, "--dry-run"]) == 0
+    assert mcp.read_bytes() == raw
+    assert source.exists()
+    assert old_prompt.exists()
+    assert not (tmp_path / ".ctxloop").exists()
+
+    assert main(args) == 0
+    assert not source.exists()
+    assert not old_prompt.exists()
+    assert sorted(path.stem for path in old_prompt.parent.glob("*.md")) == ["ctxloop", "ctxloop-deep"]
+    assert set(json.loads(mcp.read_bytes())["mcpServers"]) == {"ctxloop", "other"}
+    backup = tmp_path / ".ctxloop" / "migration-backup"
+    assert json.loads((backup / "project-state" / "config.json").read_bytes()) == {"mode": "strict"}
+    assert (backup / "integrations" / ".mcp.json").read_bytes() == raw
+    assert (backup / "integrations" / old_prompt.relative_to(tmp_path)).read_bytes() == prompt
+    assert main(args) == 0
+
+
+def test_init_preflights_conflicts_before_migrating(tmp_path):
+    source = tmp_path / ".graphsnip"
+    source.mkdir()
+    mcp = tmp_path / ".mcp.json"
+    raw = b'{"mcpServers":{"graphsnip":{"command":"custom","args":[]},"ctxloop":{}}}'
+    mcp.write_bytes(raw)
+    assert main(["init", "--root", str(tmp_path), "--clients", "claude", "--no-build"]) == 2
+    assert source.is_dir()
+    assert not (tmp_path / ".ctxloop").exists()
+    assert mcp.read_bytes() == raw
+
+
+def test_init_archives_previous_migration_backup_and_can_restore_it(tmp_path):
+    source = tmp_path / ".graphsnip"
+    source.mkdir()
+    (source / "config.json").write_text("{}")
+    migrate(tmp_path)
+    assert source.is_dir()
+    migrate_for_init(tmp_path)
+    assert not source.exists()
+    assert migrate_for_init(tmp_path) is None
+    rollback(tmp_path)
+    assert (source / "config.json").read_text() == "{}"
+    assert (tmp_path / ".ctxloop-migration-rollback" / "config.json").is_file()
 
 
 def test_migration_preserves_backup_and_rollback_preserves_new_state(tmp_path):

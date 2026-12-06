@@ -369,14 +369,15 @@ def _codex(root: Path, plan: Plan, scope: str) -> None:
              lambda: _write_owned(xpath, codex_prompt()))
 
 
-def _gitignore(root: Path, plan: Plan) -> None:
-    def fn():
-        p = root / ".gitignore"
-        cur = p.read_text(encoding="utf-8") if p.exists() else ""
-        if ".ctxloop/" not in cur.split():
-            p.write_text(cur.rstrip("\n") + ("\n" if cur else "") + "# ctxloop local data (ledger, dashboard)\n.ctxloop/\n", encoding="utf-8")
+def ignore_project_state(root: Path) -> None:
+    p = root / ".gitignore"
+    cur = p.read_text(encoding="utf-8") if p.exists() else ""
+    if ".ctxloop/" not in cur.split():
+        p.write_text(cur.rstrip("\n") + ("\n" if cur else "") + "# ctxloop local data (ledger, dashboard)\n.ctxloop/\n", encoding="utf-8")
 
-    plan.add(root / ".gitignore", "ignore .ctxloop/ (ledger + dashboard are local)", fn)
+
+def _gitignore(root: Path, plan: Plan) -> None:
+    plan.add(root / ".gitignore", "ignore .ctxloop/ (ledger + dashboard are local)", lambda: ignore_project_state(root))
 
 
 def install(root: str, clients: list[str], dry_run: bool = False, allow_tools: bool = False,

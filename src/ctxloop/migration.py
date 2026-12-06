@@ -53,7 +53,22 @@ def _migrate_guidance(raw: bytes, relative: str, *, user_codex: bool = False) ->
     return before + begin.replace(b"graphsnip", b"ctxloop") + managed + end.replace(b"graphsnip", b"ctxloop") + after
 
 
-def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False, user_codex: bool = False) -> int:
+def _backup_path(path: Path, root: Path, backup_root: Path | None, rollback_changes: bool) -> Path:
+    adjacent = path.with_name(path.name + ".ctxloop-migration-backup")
+    if backup_root is None:
+        return adjacent
+    nested = backup_root / path.relative_to(root)
+    if rollback_changes and not nested.exists() and not nested.is_symlink():
+        return adjacent
+    return nested
+
+
+def _project_backup(root: Path) -> Path:
+    return root / ".ctxloop" / "migration-backup"
+
+
+def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False, user_codex: bool = False,
+                        automatic: bool = False, preview: bool = False) -> int:
     """Migrate project-local registrations and managed blocks with exact backups."""
     changes = []
     configs = {
@@ -67,9 +82,10 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False, user_code
     }
     if user_codex:
         configs = {"config.toml": None}
+    backup_root = _project_backup(root) / "integrations" if not user_codex and (automatic or rollback_changes) else None
     for relative, group in configs.items():
         path = root / relative
-        backup = path.with_name(path.name + ".ctxloop-migration-backup")
+        backup = _backup_path(path, root, backup_root, rollback_changes)
         if path.resolve() != path or backup.resolve() != backup:
             raise ValueError(f"Linked configuration cannot be migrated: {relative}")
         if not path.is_file():
@@ -78,6 +94,8 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False, user_code
         if not original.is_file():
             continue
         raw = original.read_bytes()
+        if automatic and b"graphsnip" not in raw.lower():
+            continue
         if relative == ".claude/settings.json":
             migrated = _migrate_claude_settings(raw)
         elif group is None:
@@ -96,8 +114,11 @@ def migrate_mcp_configs(root: Path, *, rollback_changes: bool = False, user_code
             raise ValueError(f"Existing backup differs from source: {relative}")
         changes.append((path, backup, raw, migrated))
 
+    if preview:
+        return len(changes)
     for path, backup, raw, migrated in changes:
         if not rollback_changes and not backup.exists():
+            backup.parent.mkdir(parents=True, exist_ok=True)
             with backup.open("xb") as handle:
                 handle.write(raw)
         with TemporaryDirectory(prefix=".ctxloop-mcp-", dir=path.parent) as temporary:
@@ -192,13 +213,15 @@ _PROMPTS = (
 )
 
 
-def migrate_prompts(root: Path, *, rollback_changes: bool = False, user_codex: bool = False) -> int:
+def migrate_prompts(root: Path, *, rollback_changes: bool = False, user_codex: bool = False,
+                    automatic: bool = False, preview: bool = False) -> int:
     """Rename installer-owned project prompts, retaining the original bytes."""
     changes = []
+    backup_root = _project_backup(root) / "integrations" if not user_codex and (automatic or rollback_changes) else None
     for relative in (("graphsnip.md",) if user_codex else _PROMPTS):
         old = root / relative
         new = old.with_name(old.name.replace("graphsnip", "ctxloop"))
-        backup = old.with_name(old.name + ".ctxloop-migration-backup")
+        backup = _backup_path(old, root, backup_root, rollback_changes)
         if any(path.resolve() != path for path in (old, new, backup)):
             raise ValueError(f"Linked prompt requires manual migration: {relative}")
         source = backup if rollback_changes else old
@@ -227,6 +250,8 @@ def migrate_prompts(root: Path, *, rollback_changes: bool = False, user_codex: b
                 raise ValueError(f"CtxLoop prompt already exists: {relative}")
         changes.append((old, new, backup, raw, migrated))
 
+    if preview:
+        return len(changes)
     for old, new, backup, raw, migrated in changes:
         if rollback_changes:
             if not old.exists():
@@ -235,6 +260,7 @@ def migrate_prompts(root: Path, *, rollback_changes: bool = False, user_codex: b
             new.unlink()
         else:
             if not backup.exists():
+                backup.parent.mkdir(parents=True, exist_ok=True)
                 with backup.open("xb") as handle:
                     handle.write(raw)
             if not new.exists():
@@ -304,15 +330,53 @@ def migrate(root: Path) -> str:
     return "Project state migrated. The original directory is the rollback backup."
 
 
+def migrate_for_init(root: Path) -> str | None:
+    """Adopt known project-local state and registrations before building or installing."""
+    legacy = root / ".graphsnip"
+    active = root / ".ctxloop"
+    backup = _project_backup(root) / "project-state"
+    has_legacy_state = legacy.exists() or legacy.is_symlink()
+    if has_legacy_state:
+        if legacy.is_symlink() or not legacy.is_dir() or legacy.resolve() != legacy:
+            raise ValueError("Legacy project state must be a local directory.")
+        if backup.resolve() != backup or backup.exists():
+            raise ValueError("A migration backup already exists. Resolve the conflict before migrating.")
+        if (legacy / "refresh.lock").exists():
+            raise ValueError("Stop the legacy refresh before migrating project state.")
+    configs = migrate_mcp_configs(root, automatic=True, preview=True)
+    prompts = migrate_prompts(root, automatic=True, preview=True)
+    if has_legacy_state:
+        migrate(root)
+    if configs:
+        migrate_mcp_configs(root, automatic=True)
+    if prompts:
+        migrate_prompts(root, automatic=True)
+    if has_legacy_state:
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        legacy.rename(backup)
+    if has_legacy_state or configs or prompts:
+        return "Migrated legacy project files. Backups are in .ctxloop/migration-backup."
+    return None
+
+
 def rollback(root: Path) -> str:
     active = root / ".ctxloop"
     archive = root / ".ctxloop-migration-rollback"
     legacy = root / ".graphsnip"
-    if active.is_symlink() or legacy.is_symlink() or not legacy.is_dir():
+    nested = _project_backup(root) / "project-state"
+    restore_nested = not legacy.exists()
+    backup = nested if restore_nested else legacy
+    if active.is_symlink() or legacy.is_symlink() or backup.resolve() != backup or not backup.is_dir():
         raise ValueError("The original backup must be present and both paths must be local.")
     if not (active / ".namespace-migration-v1").is_file():
         return "No migrated project state to roll back."
     if archive.exists() or archive.is_symlink():
         raise ValueError("The rollback archive already exists.")
     active.rename(archive)
+    if restore_nested:
+        try:
+            (archive / nested.relative_to(active)).rename(legacy)
+        except OSError:
+            archive.rename(active)
+            raise
     return "Original backup preserved. Migrated state moved to .ctxloop-migration-rollback."

@@ -457,6 +457,8 @@ ctxloop report --open             # "Measured A/B (real runs)" card + headline K
 | `ctxloop migrate --mcp-configs [--rollback]` | migrate generated project MCP registrations and marked guidance for Claude, VS Code, and Codex, with byte-for-byte backups |
 | `ctxloop migrate --prompts [--rollback]` | rename generated project-local Claude and Copilot prompts and Claude agents, with exact backups |
 | `ctxloop migrate --codex-user [--rollback]` | explicitly migrate the generated user-level Codex registration and prompt while preserving the registered project path |
+
+`ctxloop init` migrates recognized project-local state and client registrations from older installations before building. It keeps recovery copies in `.ctxloop/migration-backup/`. If old and current configurations conflict, initialization reports the conflict so you can resolve it without overwriting either copy.
 | `ctxloop contract` | discover contract version 1, local CLI operations, and MCP tool input schemas as JSON |
 | `ctxloop memory-suggestions` | filter and deduplicate execution observations through the local Memory Engine using versioned JSON on stdin |
 | `ctxloop memory-evidence` | submit a reviewed local execution candidate using versioned JSON on stdin |

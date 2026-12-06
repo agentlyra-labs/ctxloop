@@ -378,9 +378,20 @@ def cmd_uninstall(a) -> int:
 def cmd_init(a) -> int:
     from ctxloop.bench import format_table, run_bench, save_default_tasks
     from ctxloop.dashboard import write_dashboard
-    from ctxloop.installer import install
+    from ctxloop.installer import ignore_project_state, install
+    from ctxloop.migration import migrate_for_init
 
     p = Project(a.root)
+    if not a.dry_run:
+        try:
+            migrated = migrate_for_init(p.root)
+            if migrated:
+                ignore_project_state(p.root)
+        except (OSError, ValueError) as error:
+            print(f"Cannot migrate project files: {error}", file=sys.stderr)
+            return 2
+        if migrated:
+            print(migrated)
     if a.dry_run:
         print("1/4 [dry-run] skipping graph build")
     elif not a.no_build:
