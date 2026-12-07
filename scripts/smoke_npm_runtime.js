@@ -24,7 +24,12 @@ function run(executable, args, options = {}) {
 
 assert.equal(run(process.execPath, [cli, "--version"]).trim(), "ctxloop " + version);
 fs.writeFileSync("sample.py", "def add_two(value):\n    return value + 2\n");
-run(process.execPath, [cli, "init", "--clients", "claude", "--no-bench"]);
+const initOutput = run(process.execPath, [cli, "init", "--clients", "claude", "--no-bench"]);
+assert(!/graphsnip|\bgs_\w+/i.test(initOutput), "Legacy namespace in init output");
+assert(fs.existsSync(".ctxloop"), "Canonical workspace missing");
+assert(!fs.existsSync(".graphsnip"), "Legacy workspace created");
+assert(!/graphsnip|\bgs_\w+/i.test(fs.readFileSync(".mcp.json", "utf8")));
+assert(!/graphsnip|\bgs_\w+/i.test(fs.readFileSync("CLAUDE.md", "utf8")));
 assert(fs.existsSync(".claude/commands/ctxloop.md"));
 assert(fs.existsSync("graphify-out/graph.json"));
 
@@ -34,4 +39,6 @@ delete env.PYTHONPATH;
 delete env.PYTHONHOME;
 const request = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
 const response = run(command, args, { input: request + "\n" });
-assert(JSON.parse(response.trim()).result.tools.some((tool) => tool.name === "ctxloop_pack"));
+const tools = JSON.parse(response.trim()).result.tools;
+assert(tools.some((tool) => tool.name === "ctxloop_pack"));
+assert(tools.every((tool) => !/^(gs_|graphsnip)/i.test(tool.name)), "Legacy MCP tool exposed");
