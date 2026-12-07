@@ -151,9 +151,15 @@ class Plan:
 _PORTABLE = False  # True: write bare `ctxloop` (commit-friendly) instead of this machine's absolute path
 
 
+def _ctxloop_executable() -> str | None:
+    if (Path(sys.prefix) / "ctxloop-npm-runtime").is_file():
+        return None
+    return shutil.which("ctxloop")
+
+
 def _command(project_root: Path | None, gui: bool = False) -> tuple[str, list[str]]:
     """`gui=True`: the client is a GUI app (VS Code) that often has no pipx dir on its PATH, so always prefer the absolute path."""
-    exe = shutil.which("ctxloop")
+    exe = _ctxloop_executable()
     if _PORTABLE and not (gui and exe):
         return "ctxloop", ["serve", "--root", "."]
     if exe:
@@ -162,7 +168,7 @@ def _command(project_root: Path | None, gui: bool = False) -> tuple[str, list[st
 
 
 def _hook_command() -> str:
-    exe = shutil.which("ctxloop")
+    exe = _ctxloop_executable()
     if _PORTABLE:
         return "ctxloop hook pretooluse"
     args = [exe] if exe else [sys.executable, "-m", "ctxloop"]

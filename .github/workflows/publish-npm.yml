@@ -2,7 +2,7 @@ name: Publish CtxLoop to npm
 on:
   workflow_dispatch:
   push:
-    tags: [v0.3.4-npm]
+    tags: [v0.3.5-npm]
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,14 @@ jobs:
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
+      - name: Verify all matching runtime packages are live
+        working-directory: npm
+        shell: bash
+        run: |
+          set -euo pipefail
+          for spec in $(node -p 'Object.entries(require("./package.json").optionalDependencies || {}).map(([name, version]) => name + "@" + version).join(" ")'); do
+            npm view "$spec" version --prefer-online
+          done
       - run: npm pack --dry-run
         working-directory: npm
       - run: npm publish --access public

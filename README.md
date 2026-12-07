@@ -56,6 +56,18 @@ Graphify is excellent at telling an agent *where* things are. ctxloop adds the s
 
 ## Quick start
 
+Install from npm with Node.js 16 or newer. npm installs the runtime for your platform automatically. The npm distribution supports Windows x64, macOS x64 and arm64, and Linux x64 and arm64 with glibc.
+
+```bash
+cd your-repo
+npm install -g ctxloop
+ctxloop init
+```
+
+For a persistent project-local installation, use `npm install --save-dev ctxloop` and `npx ctxloop init`. Claude Code and other clients use the installed runtime after setup, so keep the package installed.
+
+For Python environments, install the PyPI distribution with pipx.
+
 ```bash
 pipx install ctxloop              # or: pipx install git+https://github.com/naubadnithinkumar/ctxloop
 cd your-repo
@@ -538,7 +550,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Publishing: `python -m build && twine upload dist/*` (PyPI), `cd npm && npm publish` (thin npm wrapper that needs Python 3.10+ and pipx or uv).
+PyPI releases use the Python publishing workflow. For npm, run the runtime matrix, publish the five verified runtime tarballs, then run the launcher publishing workflow. The launcher release checks that each matching runtime version is on npm.
 
 ## License
 

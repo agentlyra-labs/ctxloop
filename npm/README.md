@@ -49,12 +49,16 @@ Graphify is excellent at telling an agent *where* things are. ctxloop adds the s
 
 ## Quick start
 
+The npm package includes the CtxLoop engine through a platform-specific dependency. You need Node.js 16 or newer. npm selects the runtime automatically on Windows x64, macOS x64 and arm64, and Linux x64 and arm64 with glibc.
+
 ```bash
-pipx install ctxloop            # or: pipx install git+https://github.com/naubadnithin7/codegraf
+npm install -g ctxloop
 cd your-repo
 ctxloop init                    # build graph, wire up Claude Code / Copilot / Codex, write the dashboard
 ctxloop report --open           # savings dashboard (grows as agents use it)
 ```
+
+For a persistent local installation, use `npm install --save-dev ctxloop` and `npx ctxloop init`. Keep the package installed so saved client configurations can continue to use the bundled runtime. Install on other platforms through the PyPI distribution.
 
 No LLM key needed. Everything runs locally: Graphify parses with tree-sitter, ctxloop slices with tree-sitter.
 
@@ -318,7 +322,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Publishing: `python -m build && twine upload dist/*` (PyPI), `cd npm && npm publish` (thin npm wrapper that needs Python 3.10+ and pipx or uv).
+The npm launcher and its platform runtime packages are released together. The launcher publishing workflow verifies the matching runtimes are available before publishing.
 
 ## License
 
