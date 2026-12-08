@@ -135,7 +135,7 @@ def _saved_line(timeline: list[dict], width: int = 760, height: int = 300) -> st
     X = lambda i: pl + W * i / (k - 1)  # noqa: E731
     Y = lambda v: pt + H * (1 - v / mx)  # noqa: E731
     line = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(sv))
-    out = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Cumulative tokens saved" class="chart">']
+    out = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Estimated cumulative context tokens avoided" class="chart">']
     for frac in (0, 0.25, 0.5, 0.75, 1):
         y = pt + H * (1 - frac)
         out.append(f'<line x1="{pl}" x2="{width - pr}" y1="{y:.1f}" y2="{y:.1f}" class="grid"/><text x="{pl - 7}" y="{y + 4:.1f}" text-anchor="end" class="axis">{n(mx * frac)}</text>')
@@ -196,9 +196,9 @@ def _chart_card(head: dict, head_label: str, bench: dict | None) -> str:
     ratios = sorted(x["baseline"] / x["returned"] for x in ser if x["baseline"] > 0 and x["returned"] > 0)
     med = ratios[len(ratios) // 2] if ratios else 0
     tabs = [("pc", "Per call", _percall(ser),
-             f'Each pair is one tool call: grey = what grep + read would have cost, teal = what ctxloop returned (log scale). '
+             f'Each pair is one tool call: grey = modeled grep + read context, teal = what ctxloop returned (log scale). '
              + (f'<b>Typical call: {med:.0f}× fewer tokens.</b>' if med else "")),
-            ("sv", "Tokens saved", _saved_line(head["timeline"]), "Estimated running difference against the modeled baseline.")]
+            ("sv", "Context tokens avoided", _saved_line(head["timeline"]), "Estimated running difference against the modeled baseline.")]
     if bench:
         t = bench["totals"]
         tabs.append(("ea", "Efficiency vs accuracy", _tradeoff(bench),
@@ -500,7 +500,7 @@ def _routing_card(project: Project, recs: list[dict], price: float) -> str:
         '<h2 style="font-size:15px;margin-top:14px">Per client</h2><table><thead><tr><th>Client</th><th>How the model is switched</th><th>Verified by</th></tr></thead><tbody>' + client_rows + '</tbody></table>'
         '<h2 style="font-size:15px;margin-top:14px">Tiers, models and prices used for estimates</h2><table><thead><tr><th>Tier</th><th>Claude model</th><th>Codex model</th><th class="r">$ per M tokens (in / out)</th></tr></thead><tbody>'
         + tier_rows + '</tbody></table><p class="sub">Prices are editable placeholders (<code>routing.prices</code> in <code>.ctxloop/config.json</code>). '
-        'Routing saves dollars per token, not tokens; the token savings above come from the graph alone.</p>')
+        'Routing estimates price differences, not measured cost savings; context reduction is modeled separately.</p>')
 
     if not rs["decisions"]:
         return ('<section class="card" id="routing"><h2>Model routing</h2><p class="sub">No routing decisions yet. Use <code>/ctxloop</code> in your agent '
@@ -699,9 +699,9 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     agent = _ledger.summarize(recs, price, sources={"agent"})
     manual = _ledger.summarize(recs, price, sources={"cli", "shell"})
     kpis = [
-        _kpi("Estimated tokens saved", n(head["saved"]), f"{n(head['returned'])} returned vs {n(head['baseline'])} estimated baseline", accent=bool(head["calls"])),
-        _kpi("Estimated reduction", f"{head['pct']}%" if head["baseline"] else "—", f"{head['ratio']}× fewer tokens" if head["ratio"] else "No comparable baseline"),
-        _kpi("Est. input cost saved", f"${head['usd_saved']:.2f}", f"list-price estimate at ${price:g}/M, one-off, input only"),
+        _kpi("Estimated context tokens avoided", n(head["saved"]), f"{n(head['returned'])} returned vs {n(head['baseline'])} estimated baseline", accent=bool(head["calls"])),
+        _kpi("Estimated context reduction", f"{head['pct']}%" if head["baseline"] else "—", f"{head['ratio']}× fewer tokens" if head["ratio"] else "No comparable baseline"),
+        _kpi("Measured LLM cost savings", "—", "See measured A/B evaluation; not inferred from retrieval"),
         _kpi("Observed tool calls", n(head["calls"]), f"{agent['calls']} agent · {manual['calls']} CLI/shell"),
     ]
     ab = _load_ab(project)
@@ -717,7 +717,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     sections = []
     bench_parts: list[str] = []
     if bench_s["calls"]:
-        bench_parts.append('<h2>Benchmark estimates — not observed usage</h2><div class="grid4">' + _kpi("Estimated benchmark tokens saved", n(bench_s["saved"])) + _kpi("Benchmark reduction", str(bench_s["pct"]) + "%") + _kpi("Benchmark tool calls", n(bench_s["calls"])) + "</div>")
+        bench_parts.append('<h2>Benchmark estimates — not observed usage</h2><div class="grid4">' + _kpi("Estimated benchmark context tokens avoided", n(bench_s["saved"])) + _kpi("Benchmark context reduction", str(bench_s["pct"]) + "%") + _kpi("Benchmark tool calls", n(bench_s["calls"])) + "</div>")
 
     # --- approach comparison (benchmark)
     if bench:
@@ -746,7 +746,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         for tool, v in sorted(by_tool.items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])))
     sections.append(
         f'<div id="tokens" class="two" style="grid-template-columns:1.5fr 1fr">{_chart_card(head, head_label, None)}'
-        f'<section class="card"><h2>By tool</h2><div class="sub">where the savings come from</div>'
+        f'<section class="card"><h2>By tool</h2><div class="sub">estimated context reduction by tool</div>'
         f'<table style="margin-top:8px"><thead><tr><th>Tool</th><th class="r">Calls</th><th class="r">Returned</th><th class="r">Baseline</th><th class="r">Saved</th></tr></thead>'
         f'<tbody>{rows or "<tr><td colspan=5 class=muted>No calls recorded yet.</td></tr>"}</tbody></table>'
         f'<p class="sub" style="margin-top:10px">Hook activity: {e(", ".join(f"{k} ×{v}" for k, v in head["hooks"].items()) or "none yet")}</p></section></div>')
@@ -810,11 +810,11 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
 
     sections.append(
         '<section class="card fold" id="method"><details><summary>How these numbers are measured</summary>'
-        '<p><b>Baseline.</b> For each call, ctxloop prices what an agent without the graph would realistically do: grep the question\'s terms and read the '
-        'top 8 matching files in full (symbol reads are priced against reading the whole file). This is deliberately conservative: it is far less than '
+        '<p><b>Baseline.</b> For each call, ctxloop models one possible retrieval strategy: grep the question\'s terms and read the '
+        'top 8 matching files in full (symbol reads are priced against reading the whole file). This is a hypothetical baseline, not a measured native agent run. It is narrower than '
         '"read the whole repo", the number Graphify\'s own benchmark compares against.</p>'
         f'<p><b>Tokens.</b> {e(method())}. Install <code>ctxloop[accurate]</code> for exact cl100k counts; absolute numbers shift a little, ratios barely move.</p>'
-        '<p><b>Not counted.</b> Savings are counted once per call. In a real session, tokens that stay in context are re-sent on every later turn, so the real saving compounds; '
+        '<p><b>Not counted.</b> Savings are counted once per call. Actual agent behavior, caching, repeated context and output tokens may differ; '
         'this dashboard does not claim that. Shell-output savings (<code>ctxloop run</code>) are exact: raw vs compressed.</p>'
         '<p><b>Quality.</b> A benchmark task counts as answered only if the expected symbol appears with its source code in the output.</p>'
         '</details></section>')
