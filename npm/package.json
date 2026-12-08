@@ -1,10 +1,9 @@
 {
   "name": "ctxloop",
   "version": "0.3.2",
-  "description": "CtxLoop context engineering library (formerly GraphSnip).",
+  "description": "CtxLoop context engineering and memory intelligence library.",
   "bin": {
-    "ctxloop": "bin/graphsnip.js",
-    "graphsnip": "bin/graphsnip.js"
+    "ctxloop": "bin/ctxloop.js"
   },
   "files": [
     "bin",
