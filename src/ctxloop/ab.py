@@ -1,8 +1,8 @@
-"""Measured A/B: the same questions answered by Claude Code with and without graphsnip, using the usage and cost the
+"""Measured A/B: the same questions answered by Claude Code with and without ctxloop, using the usage and cost the
 CLI itself reports. This replaces the dashboard's estimate with real numbers for the tasks you run.
 
 Design (so the comparison is fair):
-  - two throwaway copies of your repo: `control` has graphsnip uninstalled, `treat` has it installed and its graph built
+  - two throwaway copies of your repo: `control` has ctxloop uninstalled, `treat` has it installed and its graph built
   - both arms are read-only (no Edit/Write/Bash), same model, same prompt, fresh session each run, order shuffled
   - cost and tokens come from `claude -p --output-format json` (total_cost_usd and usage incl. cache), never from our estimates
   - "answered" only checks that the expected symbols appear in the answer; the answers are saved so you can read them
@@ -19,11 +19,11 @@ import tempfile
 import time
 from pathlib import Path
 
-from graphsnip import installer
-from graphsnip.bench import load_tasks
-from graphsnip.project import Project
+from ctxloop import installer
+from ctxloop.bench import load_tasks
+from ctxloop.project import Project
 
-_IGNORE = shutil.ignore_patterns(".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".graphsnip",
+_IGNORE = shutil.ignore_patterns(".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".ctxloop",
                                  "graphify-out", ".next", "target", ".tox", ".mypy_cache", ".pytest_cache")
 _READONLY_DENY = "Edit,Write,NotebookEdit,Bash"
 PROMPT = "{q}\n\nAnswer concisely and cite file:line for each claim. Do not modify anything."
@@ -62,7 +62,7 @@ def _prepare(src: Path, tmp: Path) -> tuple[Path, Path, Path]:
     control, treat = tmp / "control", tmp / "treat"
     for d in (control, treat):
         shutil.copytree(src, d, ignore=_IGNORE, symlinks=True)
-    installer.uninstall(str(control), ["claude"])           # keep the user's own content, drop graphsnip
+    installer.uninstall(str(control), ["claude"])           # keep the user's own content, drop ctxloop
     treat_p = Project(str(treat))
     treat_p.build(force=True)
     installer.install(str(treat), ["claude"], allow_tools=True)
@@ -75,7 +75,7 @@ def command(arm: str, prompt: str, treat: Path, empty: Path, model: str | None, 
     cmd = [claude_bin, "-p", prompt, "--output-format", "json", "--no-session-persistence", "--max-budget-usd", f"{run_budget:g}",
            "--strict-mcp-config", "--disallowedTools", _READONLY_DENY]
     if arm == "treat":
-        cmd += ["--mcp-config", str(treat / ".mcp.json"), "--allowedTools", "Read,Grep,Glob,mcp__graphsnip"]
+        cmd += ["--mcp-config", str(treat / ".mcp.json"), "--allowedTools", "Read,Grep,Glob,mcp__ctxloop"]
     else:
         cmd += ["--mcp-config", str(empty), "--allowedTools", "Read,Grep,Glob"]
     if model:
@@ -94,7 +94,7 @@ def run_ab(root: str = ".", tasks_path: str | None = None, repeats: int = 2, lim
     src.ensure_graph(True)
     tasks = load_tasks(src, tasks_path)[: limit or None]
     if not tasks:
-        raise RuntimeError("No tasks. Run `graphsnip bench --init-tasks` or pass --tasks.")
+        raise RuntimeError("No tasks. Run `ctxloop bench --init-tasks` or pass --tasks.")
     plan = [(t, rep, arm) for t in tasks for rep in range(repeats) for arm in ("control", "treat")]
     random.Random(7).shuffle(plan)
     if dry_run:
@@ -103,22 +103,22 @@ def run_ab(root: str = ".", tasks_path: str | None = None, repeats: int = 2, lim
     if runner is None and not shutil.which(claude_bin):
         raise RuntimeError(f"`{claude_bin}` not found on PATH. Install Claude Code, or pass --claude-bin.")
     runner = runner or _default_runner
-    tmp = Path(tempfile.mkdtemp(prefix="graphsnip-ab-"))
+    tmp = Path(tempfile.mkdtemp(prefix="ctxloop-ab-"))
     ts = time.strftime("%Y%m%d-%H%M%S")
-    ans_dir = src.gs_dir / "ab" / ts
+    ans_dir = src.ctxloop_dir / "ab" / ts
     ans_dir.mkdir(parents=True, exist_ok=True)
     runs, spent, aborted = [], 0.0, None
     try:
-        log(f"[graphsnip ab] preparing copies in {tmp} ...")
+        log(f"[ctxloop ab] preparing copies in {tmp} ...")
         control, treat, empty = _prepare(src.root, tmp)
         for i, (t, rep, arm) in enumerate(plan, 1):
             if spent >= max_cost:
                 aborted = f"stopped after ${spent:.2f} (cost cap ${max_cost:g}); {len(plan) - i + 1} runs not done"
-                log(f"[graphsnip ab] {aborted}")
+                log(f"[ctxloop ab] {aborted}")
                 break
             cwd = control if arm == "control" else treat
             cmd = command(arm, PROMPT.format(q=t["question"]), treat, empty, model, run_budget, claude_bin)
-            log(f"[graphsnip ab] {i}/{len(plan)} {arm:<7} {t['id']} (rep {rep + 1}) spent ${spent:.2f}")
+            log(f"[ctxloop ab] {i}/{len(plan)} {arm:<7} {t['id']} (rep {rep + 1}) spent ${spent:.2f}")
             try:
                 rc, out, err = runner(cmd, str(cwd), timeout)
             except Exception as e:  # timeout etc.
@@ -135,13 +135,13 @@ def run_ab(root: str = ".", tasks_path: str | None = None, repeats: int = 2, lim
             runs.append({"task": t["id"], "arm": arm, "rep": rep, **{k: v for k, v in res.items() if k != "text"}})
     finally:
         if keep:
-            log(f"[graphsnip ab] kept {tmp}")
+            log(f"[ctxloop ab] kept {tmp}")
         else:
             shutil.rmtree(tmp, ignore_errors=True)
     result = summarize(runs, tasks)
     result.update({"ts": ts, "root": str(src.root), "repeats": repeats, "model": model or "default", "aborted": aborted,
                    "answers_dir": str(ans_dir), "spent": round(spent, 4), "prompt": PROMPT})
-    (src.gs_dir / "ab.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    (src.ctxloop_dir / "ab.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 
 
@@ -184,7 +184,7 @@ def summarize(runs: list[dict], tasks: list[dict]) -> dict:
 
 def format_table(res: dict) -> str:
     t = res["totals"]
-    lines = [f"{'task':<9} {'control $':>10} {'graphsnip $':>12} {'saved':>7}  {'ctx tokens (ctl → gs)':>26}  answered"]
+    lines = [f"{'task':<9} {'control $':>10} {'ctxloop $':>12} {'saved':>7}  {'ctx tokens (ctl → gs)':>26}  answered"]
     for r in res["tasks"]:
         c, g = r["control"], r["treat"]
         if not (c["runs"] and g["runs"]):
@@ -202,7 +202,7 @@ def format_table(res: dict) -> str:
     lines.append(f"  where it goes (median per task, summed)  turns {t.get('control_turns', 0):g} → {t.get('treat_turns', 0):g}   "
                  f"cache-write {t.get('control_cache_creation', 0):,} → {t.get('treat_cache_creation', 0):,}   "
                  f"output {t['control_output']:,} → {t['treat_output']:,}")
-    lines.append(f"  answered  without {t['control_hits']}/{t['hit_known']}   with graphsnip {t['treat_hits']}/{t['hit_known']}  (expected symbols present; read the saved answers to judge quality)")
+    lines.append(f"  answered  without {t['control_hits']}/{t['hit_known']}   with ctxloop {t['treat_hits']}/{t['hit_known']}  (expected symbols present; read the saved answers to judge quality)")
     if res.get("aborted"):
         lines.append(f"  NOTE: {res['aborted']}")
     if res.get("failed_runs"):
