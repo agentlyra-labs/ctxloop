@@ -654,7 +654,7 @@ APP_JS = """<script>
 (function(){
  const nav=document.querySelector('.nav'), main=document.querySelector('.views');
  if(!nav||!main)return;
- const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],'qualification':['qualification'],skills:['skills'],'memory-trace':['memory-trace'],benchmark:['benchmark'],evaluations:['evaluations','ab']};
+ const groups={top:['top','method'],graph:['graph','retrieval'],project:['project'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],'qualification':['qualification'],skills:['skills'],'memory-trace':['memory-trace'],benchmark:['benchmark'],evaluations:['evaluations','ab']};
  const links=Array.from(nav.querySelectorAll('a'));
  function show(){
   const hash=location.hash.slice(1)||'top';
@@ -679,6 +679,23 @@ APP_JS = """<script>
  });
 })();
 </script>"""
+
+
+def _project_intelligence(project, include_details):
+    from ctxloop.project_intelligence import discover
+    profile = discover(project.root)
+    counts = {}
+    for entry in profile["entries"]:
+        category = entry["category"]
+        counts[category] = counts.get(category, 0) + 1
+    body = "<p>Discovered project references (not validated knowledge or approved skills).</p>"
+    body += "<p>" + e(" · ".join(f"{k}: {v}" for k,v in sorted(counts.items())) or "No documentation discovered") + "</p>"
+    if include_details:
+        body += "<table><thead><tr><th>Category</th><th>Repository path</th></tr></thead><tbody>"
+        for entry in profile["entries"][:200]:
+            body += "<tr><td>" + e(entry["category"]) + "</td><td>" + e(entry["path"]) + "</td></tr>"
+        body += "</tbody></table><p>Showing up to 200 references.</p>"
+    return body
 
 
 def build_html(project: Project, graph_href: str, include_details: bool = True) -> str:
@@ -823,6 +840,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     if rc:
         sections.insert(3, rc)
     sections.append(graph_card)
+    sections.append('<section class="card" id="project"><h2>Project Intelligence</h2>' + _project_intelligence(project, include_details) + '</section>')
     sections.append(memory_card)
     sections.append('<section class="card" id="memory-trace"><h2>Retrieval Trace</h2>' + _memory_trace(recs, include_details) + '</section>')
     sections.append('<section class="card" id="memory-explorer"><h2>Memory Explorer</h2><p class="sub">Read-only local snapshot. Regenerate the report to refresh. Do not share private reports.</p>' + inventory + '</section>')
@@ -846,7 +864,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<title>CtxLoop · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
             f'<header><div class="brand"><div class="logo" aria-hidden="true">&gt;_</div><div><h1>CtxLoop <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
-            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#qualification">Learning Qualification</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#benchmark"><span class="nav-icon" aria-hidden="true">▤</span>Benchmark</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#project">Project Intelligence</a><a href="#qualification">Learning Qualification</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#benchmark"><span class="nav-icon" aria-hidden="true">▤</span>Benchmark</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>ctxloop is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; ctxloop adds symbol-level retrieval, '
             f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
