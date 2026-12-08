@@ -384,7 +384,7 @@ def test_default_workflow_agents(tmp_path, monkeypatch):
     installer.install(str(root), ["all"])
     for path in ("CLAUDE.md", "AGENTS.md", ".github/copilot-instructions.md"):
         body = (root / path).read_text()
-        assert "first invoke `ctxloop_pack`" in body
+        assert "first repository discovery tool call MUST be `ctxloop_pack`" in body
         assert "ctxloop_memory_record" in body
         assert "Never automatically verify or approve" in body
     paths = [root / folder / (name + suffix)
