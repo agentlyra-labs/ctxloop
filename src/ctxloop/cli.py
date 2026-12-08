@@ -225,6 +225,26 @@ def cmd_usage(a) -> int:
     return 0
 
 
+def cmd_learning(a) -> int:
+    from ctxloop.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+    try:
+        rows = MemoryClient(Project(a.root).root).request("assessments", limit=a.limit)
+    except (MemoryUnavailable, MemoryRequestError, ValueError) as exc:
+        message(f"error: {exc}", file=sys.stderr)
+        return 1
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    message("CTXLOOP / LEARNING QUALIFICATION", "heading")
+    if not rows:
+        message("No assessments recorded yet.", "muted")
+    for row in rows:
+        accepted = row.get("decision") == "accepted"
+        message(("✓ ACCEPTED" if accepted else "⊘ SKIPPED") + " · " + str(row.get("reason", "")), "success" if accepted else "warning")
+        message("  " + str(row.get("created_at", "")) + " · Memory: " + str(row.get("memory_id") or "none"), "muted")
+    return 0
+
+
 def cmd_report(a) -> int:
     from ctxloop.dashboard import write_dashboard
 
@@ -549,6 +569,9 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp = add("usage", cmd_usage, "measured model mix from Claude Code transcripts")
     sp.add_argument("--since", help="ISO date, e.g. 2026-11-01 (default: all history)")
     sp.add_argument("--all", action="store_true", help="all history (default)")
+    sp = add("learning", cmd_learning, "show recent learning qualification decisions")
+    sp.add_argument("--limit", type=int, default=20)
+    sp.add_argument("--json", action="store_true")
     sp = add("report", cmd_report, "write the HTML dashboard")
     sp.add_argument("--live", action="store_true", help="serve local interactive memory dashboard")
     sp.add_argument("--open", action="store_true")
