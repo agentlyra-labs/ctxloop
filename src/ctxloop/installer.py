@@ -343,8 +343,16 @@ def _codex(root: Path, plan: Plan, scope: str) -> None:
 def _workflow_agents(root: Path, plan: Plan, chosen: list[str]) -> None:
     """Optional specialist agents; default chat uses the persistent GUIDE."""
     from ctxloop.project_intelligence import discover, write_index, agent_guidance
+    def index_project():
+        write_index(root, discover(root))
+    plan.add(root / ".ctxloop" / "project-intelligence.json", "index project documentation and workflows", index_project)
+    # Include entry points that the preceding install actions will create.
     profile = discover(root)
-    plan.add(root / ".ctxloop" / "project-intelligence.json", "index project documentation and workflows", lambda: write_index(root, profile))
+    expected = {"claude": "CLAUDE.md", "codex": "AGENTS.md", "copilot": ".github/copilot-instructions.md"}
+    present = {entry["path"] for entry in profile["entries"]}
+    for client in chosen:
+        if expected[client] not in present:
+            profile["entries"].append({"path": expected[client], "category": "rules"})
     guidance = agent_guidance(profile)
     instructions = GUIDE.replace(BEGIN, "").replace(END, "").strip()
     for name, objective in (
