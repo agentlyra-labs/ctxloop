@@ -8,12 +8,12 @@ def test_init_memory_preserves_config(tmp_path, monkeypatch):
     path = project.write_default_config()
     path.write_text(json.dumps({"mode": "strict", "memory": {"context": "team"}}))
     calls = []
-    monkeypatch.setattr(MemoryClient, "request", lambda self, op: calls.append(op))
+    monkeypatch.setattr(MemoryClient, "request", lambda self, op, **params: calls.append(op))
     initialize_memory(project)
     cfg = json.loads(path.read_text())
     assert cfg["mode"] == "strict"
     assert cfg["memory"] == {"enabled": True, "context": "team", "skills": True}
-    assert calls == ["stats"]
+    assert calls == ["assessments"]
 
 
 def test_init_memory_respects_opt_out(tmp_path, monkeypatch):
