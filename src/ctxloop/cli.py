@@ -43,8 +43,15 @@ def cmd_build(a) -> int:
         if not p.try_lock():
             message("Could not take the refresh lock; try again.")
             return 1
+    from ctxloop.activity import emit
+    emit(p.ctxloop_dir, "graph", "build", "started")
     try:
         s = p.build(force=a.force)
+    except Exception:
+        emit(p.ctxloop_dir, "graph", "build", "error")
+        raise
+    else:
+        emit(p.ctxloop_dir, "graph", "build", "completed")
     finally:
         p.unlock()
     message(f"Graph ready ({s['mode']}, {s['seconds']}s): {s['nodes']:,} nodes, {s['edges']:,} edges, "
@@ -222,6 +229,24 @@ def cmd_usage(a) -> int:
         message(f"  {name:<7} {row['messages']:>5} replies  in {row['input']:>10,}  out {row['output']:>9,}  cache-read {row['cache_read']:>11,}  ≈ ${row['usd']}")
     message(f"  window: {u['first']} .. {u['last']}")
     message(f"  total ≈ ${u['usd_total']} list-price equivalent (not your bill; from routing.prices in .ctxloop/config.json)")
+    return 0
+
+
+def cmd_logs(a) -> int:
+    from ctxloop.activity import recent, follow
+    root = Project(a.root).ctxloop_dir
+    rows = follow(root, a.limit) if a.follow else recent(root, a.limit)
+    if a.follow:
+        message("CTXLOOP / LIVE ACTIVITY — Ctrl+C to stop", "heading")
+    categories = {k for k in ("memory", "learning", "graph") if getattr(a, k)}
+    for row in rows:
+        if categories and row.get("category") not in categories:
+            continue
+        status = row.get("status", "")
+        if a.errors and status != "error":
+            continue
+        role = "error" if status == "error" else "warning" if status == "rejected" else "success" if status in ("completed", "accepted") else "info"
+        message(f"{row.get('ts', '')} [{row.get('category', '').upper()}] {row.get('action', '')} · {status}" + (f" · {row['reason']}" if row.get("reason") else ""), role, flush=True)
     return 0
 
 
@@ -570,6 +595,11 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp = add("usage", cmd_usage, "measured model mix from Claude Code transcripts")
     sp.add_argument("--since", help="ISO date, e.g. 2026-11-01 (default: all history)")
     sp.add_argument("--all", action="store_true", help="all history (default)")
+    sp = add("logs", cmd_logs, "show local activity events")
+    sp.add_argument("--follow", action="store_true")
+    sp.add_argument("--limit", type=int, default=50)
+    for flag in ("memory", "learning", "graph", "errors"):
+        sp.add_argument("--" + flag, action="store_true")
     sp = add("learning", cmd_learning, "show recent learning qualification decisions")
     sp.add_argument("--limit", type=int, default=20)
     sp.add_argument("--json", action="store_true")
