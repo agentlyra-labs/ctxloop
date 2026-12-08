@@ -386,6 +386,8 @@ def test_default_workflow_agents(tmp_path, monkeypatch):
         body = (root / path).read_text()
         assert "first repository discovery tool call MUST be `ctxloop_pack`" in body
         assert "ctxloop_memory_record" in body
+        assert "run `ctxloop build`" in body
+        assert body.index("run `ctxloop build`") < body.index("call `ctxloop_memory_record`")
         assert "Never automatically verify or approve" in body
     paths = [root / folder / (name + suffix)
              for folder, suffix in ((".claude/agents", ".md"), (".github/agents", ".agent.md"), (".codex/agents", ".toml"))
