@@ -1,9 +1,9 @@
 """Optional semantic layer: one vector per code symbol of the Graphify graph, stored beside the ledger.
 
 Layout (all derived data, safe to delete, git-ignore it):
-  .graphsnip/semantic/vectors.npy   one row per symbol (float16, L2-normalised)
-  .graphsnip/semantic/ids.json      row -> graph node id, plus a hash of the text that was embedded
-  .graphsnip/semantic/meta.json     model name, dimensions, version, build time
+  .ctxloop/semantic/vectors.npy   one row per symbol (float16, L2-normalised)
+  .ctxloop/semantic/ids.json      row -> graph node id, plus a hash of the text that was embedded
+  .ctxloop/semantic/meta.json     model name, dimensions, version, build time
 
 Nothing here is required: without the `semantic` extra or an index, retrieval is keyword-only exactly as before.
 """
@@ -49,8 +49,8 @@ def _labels(G, nodes) -> list[str]:
 
 def node_text(project, G, nid: str, cache: dict) -> str:
     """What gets embedded for a symbol: its name, where it lives, who it talks to, and the start of its body."""
-    from graphsnip.engine import _IN_REL, _OUT_REL
-    from graphsnip.project import parse_line
+    from ctxloop.engine import _IN_REL, _OUT_REL
+    from ctxloop.project import parse_line
 
     d = G.nodes[nid]
     label = re.sub(r"\(\)\s*$", "", str(d.get("label", nid))).strip(". ")
@@ -100,7 +100,7 @@ class FastEmbedder(Embedder):
         try:
             from fastembed import TextEmbedding
         except Exception as e:
-            raise SemanticUnavailable("semantic search needs the optional extra: pip install 'graphsnip[semantic]'") from e
+            raise SemanticUnavailable("semantic search needs the optional extra: pip install 'ctxloop[semantic]'") from e
         self.name = model
         try:
             self._m = TextEmbedding(model_name=model)
@@ -163,7 +163,7 @@ _EMBEDDERS: dict[str, Embedder] = {}
 
 
 def get_embedder(project=None) -> Embedder:
-    name = os.environ.get("GRAPHSNIP_EMBEDDER") or (project.config().get("semantic_model") if project else None) or DEFAULT_MODEL
+    name = os.environ.get("CTXLOOP_EMBEDDER") or (project.config().get("semantic_model") if project else None) or DEFAULT_MODEL
     if name not in _EMBEDDERS:
         _EMBEDDERS[name] = HashEmbedder() if name == "hash" else FastEmbedder(name)
     return _EMBEDDERS[name]
@@ -171,7 +171,7 @@ def get_embedder(project=None) -> Embedder:
 
 # ------------------------------------------------------------------ store
 def sem_dir(project) -> Path:
-    return project.gs_dir / "semantic"
+    return project.ctxloop_dir / "semantic"
 
 
 def has_index(project) -> bool:
@@ -253,14 +253,14 @@ def refresh(project, embedder: Embedder | None = None, force: bool = False, batc
 
 def refresh_if_enabled(project) -> dict | None:
     """Called after a graph refresh: keep an existing index current. Never builds one on its own."""
-    if os.environ.get("GRAPHSNIP_SEMANTIC", "").lower() == "off" or project.config().get("semantic") == "off":
+    if os.environ.get("CTXLOOP_SEMANTIC", "").lower() == "off" or project.config().get("semantic") == "off":
         return None
     if not has_index(project):
         return None
     try:
         return refresh(project)
     except SemanticUnavailable as e:
-        sys.stderr.write(f"[graphsnip] {e}\n")
+        sys.stderr.write(f"[ctxloop] {e}\n")
         return None
 
 
@@ -305,7 +305,7 @@ def search(project, query: str, k: int = 20, embedder: Embedder | None = None) -
     """Nearest symbols to the query by cosine similarity: [(node id, score)], best first. [] when unavailable."""
     import numpy as np
 
-    if os.environ.get("GRAPHSNIP_SEMANTIC", "").lower() == "off" or project.config().get("semantic") == "off":
+    if os.environ.get("CTXLOOP_SEMANTIC", "").lower() == "off" or project.config().get("semantic") == "off":
         return []
     if not has_index(project):
         return []
@@ -317,7 +317,7 @@ def search(project, query: str, k: int = 20, embedder: Embedder | None = None) -
         q = np.asarray(emb.embed_query(query), dtype="float32")
         scores = mat @ q
     except SemanticUnavailable as e:
-        sys.stderr.write(f"[graphsnip] {e}\n")
+        sys.stderr.write(f"[ctxloop] {e}\n")
         return []
     k = min(k, len(ids))
     top = np.argpartition(-scores, k - 1)[:k]
