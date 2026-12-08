@@ -344,10 +344,18 @@ def _workflow_agents(root: Path, plan: Plan, chosen: list[str]) -> None:
     """Optional specialist agents; default chat uses the persistent GUIDE."""
     instructions = GUIDE.replace(BEGIN, "").replace(END, "").strip()
     for name, objective in (
-        ("ctxloop-implementer", "Implement changes, test them and record reusable candidate learnings."),
-        ("ctxloop-retriever", "Search memories, retrieve verified context and apply relevant patterns."),
+        ("ctxloop-implementer", "Implement changes, test them and submit learning qualification assessments."),
+        ("ctxloop-retriever", "Read-only retrieval of verified memories and approved skills."),
     ):
-        body = CMD_MARK + "\n\n" + objective + "\n\n" + instructions
+        if name == "ctxloop-retriever":
+            specific = ("Strictly read-only: start with ctxloop_pack; use graph navigation and verified memory retrieval. "
+                        "Historical search may include candidates: never treat them as verified guidance. "
+                        "Use only approved skills. Return relevant evidence references. "
+                        "Never edit files, run tests, refresh the graph explicitly, record or qualify memory, "
+                        "propose skills, verify or approve. Delegate implementation and learning to the implementer.")
+        else:
+            specific = instructions + "\\n\\nOwn implementation, testing, graph refresh and qualification. Do not delegate recording to the retriever."
+        body = CMD_MARK + "\\n\\n" + objective + "\\n\\n" + specific
         if "claude" in chosen:
             p = root / ".claude" / "agents" / (name + ".md")
             content = f"---\nname: {name}\ndescription: {objective}\n---\n{body}\n"
