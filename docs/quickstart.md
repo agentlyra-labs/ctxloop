@@ -9,6 +9,10 @@
 - For **Memory Engine**, Node.js **22.13+** and npm. The initializer can install a local runtime if none is available.
 - Optional: Claude Code, Codex, or GitHub Copilot with MCP support. CLI retrieval works without any IDE integration.
 
+![Ctxloop initialization journey illustration, no invented metrics](img/init-terminal.svg)
+
+*The stages shown are an illustrative map of the current initializer, not captured console output.*
+
 ## Step 1 · Install
 
 ~~~bash
