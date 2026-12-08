@@ -38,7 +38,7 @@ This repo is indexed as a code knowledge graph (Graphify). For every repository-
 
 After modifying source code, run the relevant tests, then run `ctxloop build` from the repository root before recording memory or completing the task. Refresh the graph even when tests fail or cannot run, so it reflects the actual working tree. Do not force a rebuild unless needed. If refresh fails, report it and do not claim the graph is current. Read-only tasks do not require this step.
 
-After successful implementation, testing and graph refresh, call `ctxloop_memory_record` for meaningful reusable learnings, with source references and actual test evidence. Search existing memories first to avoid duplicates. Never automatically verify or approve candidates, and never record secrets or personal data.
+After successful implementation, testing and graph refresh, call `ctxloop_memory_record` for meaningful reusable learnings, with source references and actual test evidence. Assess novelty, reusability and future value explicitly in the qualification object (novel, reusable, futureValue booleans). Submit an assessment even for routine changes with false criteria, using a concise non-sensitive description. Evidence IDs must reference actual tests. Search existing memories first to avoid duplicates. Report the returned decision and reason to the user; do not claim a memory was stored unless accepted. Never automatically verify or approve candidates, and never record secrets or personal data.
 
 Prefer `Read` with `offset`/`limit` over whole-file reads. If you need long test/build output, run it through `ctxloop run -- <command>` to compress it.
 Interactive map: `graphify-out/graph.html`. Context reduction dashboard: `.ctxloop/dashboard.html` (`ctxloop report`).
