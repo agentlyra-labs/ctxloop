@@ -336,8 +336,9 @@ def _gitignore(root: Path, plan: Plan) -> None:
     def fn():
         p = root / ".gitignore"
         cur = p.read_text(encoding="utf-8") if p.exists() else ""
-        if ".ctxloop/" not in cur.split():
-            p.write_text(cur.rstrip("\n") + ("\n" if cur else "") + "# ctxloop local data (ledger, dashboard)\n.ctxloop/\n", encoding="utf-8")
+        missing = [entry for entry in (".ctxloop/", ".memory-engine/") if entry not in cur.split()]
+        if missing:
+            p.write_text(cur.rstrip("\n") + ("\n" if cur else "") + "# ctxloop local data (ledger, dashboard, memory)\n" + "\n".join(missing) + "\n", encoding="utf-8")
 
     plan.add(root / ".gitignore", "ignore .ctxloop/ (ledger + dashboard are local)", fn)
 
