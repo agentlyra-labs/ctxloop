@@ -137,7 +137,7 @@ def test_dashboard_renders_and_escapes(repo):
     (repo / "t2.json").write_text(json.dumps([{"type": "understand", "question": "how does <script>alert(1)</script> work", "expect": ["create_user"]}]))
     run_bench(str(repo), str(repo / "t2.json"))
     h = build_html(p, "graph.html")
-    assert "Tokens saved" in h and "four approaches" in h and "<script>alert(1)" not in h and "&lt;script&gt;" in h
+    assert "Estimated context tokens avoided" in h and "four approaches" in h and "<script>alert(1)" not in h and "&lt;script&gt;" in h
     assert 'data-report-theme="terminal"' in h
     assert 'id="theme-toggle"' in h
     assert 'data-color-theme="light"' in h
