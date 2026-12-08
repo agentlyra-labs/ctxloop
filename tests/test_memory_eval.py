@@ -1,5 +1,5 @@
 import pytest
-from graphsnip.memory_eval import ARMS, evaluate
+from ctxloop.memory_eval import ARMS, evaluate
 
 def trials():
     return [dict(task="pagination", repeat=0, model="fixed", revision="abc",
