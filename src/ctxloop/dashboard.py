@@ -554,7 +554,11 @@ def _memory_library(project, cfg, include_details):
         proposals = client.request("proposals")
         eligible = {p["id"] for p in client.request("approvedSkills", context=cfg.get("context", "project"))}
         def detail(title, record):
-            return '<details data-status="' + e(str(record.get("status", "")), quote=True) + '"><summary>' + e(title) + '</summary><pre class="record">' + e(json.dumps(record, ensure_ascii=False, indent=2)) + '</pre></details>'
+            fields = ("id", "type", "status", "context", "learning", "markdown", "createdAt", "updatedAt", "evidence", "verification", "memoryId", "sourceMemoryIds", "approval")
+            def value(v):
+                return e(v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, indent=2))
+            body = "".join('<dt>' + e(k) + '</dt><dd style="white-space:pre-wrap;overflow-wrap:anywhere">' + value(record[k]) + '</dd>' for k in fields if k in record)
+            return '<details data-status="' + e(str(record.get("status", "")), quote=True) + '"><summary>' + e(title) + '</summary><div class="record"><dl>' + body + '</dl><details><summary>Raw record</summary><pre>' + value(record) + '</pre></details></div></details>'
         counts = '<div class="grid4">' + ''.join(_kpi(k.title(), n(stats.get(k, 0))) for k in ("candidate", "verified", "archived")) + '</div>'
         memory = counts + '<p class="sub">Latest 100 records at most; historical data is untrusted.</p>' + ''.join(detail(str(r.get("title", "")) + " · " + str(r.get("status", "")), r) for r in records)
         skills = '<div class="grid4">' + _kpi("Listed proposals", n(len(proposals))) + _kpi("Eligible in current context", n(len(eligible))) + '</div>'
@@ -589,6 +593,21 @@ def _memory_evaluation(project):
             + rows + '</tbody></table></div><p class="sub">' + e(report["note"]) + '</p>')
 
 
+def _memory_trace(recs, include_details):
+    if not include_details:
+        return '<p>Private retrieval traces omitted from bundle.</p>'
+    rows = [r for r in recs if r.get("kind") == "memory" and r.get("source") in {"agent", "cli", "shell"}]
+    if not rows:
+        return '<p>No memory retrieval attempts recorded yet.</p>'
+    result = []
+    for r in reversed(rows[-100:]):
+        title = str(r.get("ts", "")) + " · " + str(r.get("outcome", "")) + " · " + str(r.get("included", 0)) + " included"
+        fields = {k: r[k] for k in ("session", "source", "context", "retrieved", "included", "skills_included", "tokens", "retrieved_ids", "included_ids", "skill_ids") if k in r}
+        note = "" if "included_ids" in r else '<p class="sub">Historical aggregate only; record IDs were not logged.</p>'
+        result.append('<details><summary>' + e(title) + '</summary>' + note + '<pre class="record">' + e(json.dumps(fields, ensure_ascii=False, indent=2)) + '</pre></details>')
+    return '<p class="sub">Latest 100 retrieval attempts. Tokens are estimated context overhead, not savings.</p>' + "".join(result)
+
+
 def _memory_curve(recs):
     days = {}
     for row in recs:
@@ -616,7 +635,7 @@ APP_JS = """<script>
 (function(){
  const nav=document.querySelector('.nav'), main=document.querySelector('.views');
  if(!nav||!main)return;
- const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],skills:['skills'],evaluations:['evaluations','ab','benchmark']};
+ const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],skills:['skills'],'memory-trace':['memory-trace'],evaluations:['evaluations','ab','benchmark']};
  const links=Array.from(nav.querySelectorAll('a'));
  function show(){
   const hash=location.hash.slice(1)||'top';
@@ -789,6 +808,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         sections.insert(3, rc)
     sections.append(graph_card)
     sections.append(memory_card)
+    sections.append('<section class="card" id="memory-trace"><h2>Retrieval Trace</h2>' + _memory_trace(recs, include_details) + '</section>')
     sections.append('<section class="card" id="memory-explorer"><h2>Memory Explorer</h2><p class="sub">Read-only local snapshot. Regenerate the report to refresh. Do not share private reports.</p>' + inventory + '</section>')
     sections.append('<section class="card" id="skills"><h2>Skills Library</h2>' + skills + '</section>')
     sections.append('<section class="card" id="evaluations"><h2>Memory effectiveness evaluation</h2>' + _memory_evaluation(project) + '</section>')
@@ -809,7 +829,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<title>CtxLoop · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
             f'<header><div class="brand"><div class="logo" aria-hidden="true">&gt;_</div><div><h1>CtxLoop <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
-            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>ctxloop is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; ctxloop adds symbol-level retrieval, '
             f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
