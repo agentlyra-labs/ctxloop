@@ -158,7 +158,7 @@ def test_slash_commands_installed_and_removed(tmp_path, monkeypatch):
     claude = (repo / ".claude" / "commands" / "ctxloop.md").read_text()
     copilot = (repo / ".github" / "prompts" / "ctxloop.prompt.md").read_text()
     codex = (codex_home / "prompts" / "ctxloop.md").read_text()
-    assert "$ARGUMENTS" in claude and "mcp__ctxloop__gs_pack" in claude and "cg_" not in claude
+    assert "$ARGUMENTS" in claude and "mcp__ctxloop__ctxloop_pack" in claude and "cg_" not in claude
     assert "model: haiku" in claude and "ESCALATE" in claude
     assert "subagent_type `ctxloop-<tier>`" in claude and "Escalating to" in claude
     assert "model: sonnet" in (repo / ".claude" / "agents" / "ctxloop-standard.md").read_text()
@@ -168,7 +168,7 @@ def test_slash_commands_installed_and_removed(tmp_path, monkeypatch):
     assert "model:" not in deep and 'running_tier = "session"' in deep
     assert "name: ctxloop" in copilot and "tools:" not in copilot.split("---")[1]
     assert "$ARGUMENTS" in codex and codex.startswith("---")
-    assert "mcp__ctxloop__gs_pack" in (repo / ".claude" / "agents" / "ctxloop-explorer.md").read_text()
+    assert "mcp__ctxloop__ctxloop_pack" in (repo / ".claude" / "agents" / "ctxloop-explorer.md").read_text()
     installer.uninstall(str(repo), ["all"])
     assert not (repo / ".claude" / "commands" / "ctxloop.md").exists()
     assert not (repo / ".claude" / "agents" / "ctxloop-standard.md").exists()
@@ -375,3 +375,21 @@ def test_doctor_probes_configured_servers(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "claude: the MCP server starts and lists 13 tools" in out
     assert "copilot: the MCP server does NOT work" in out and "command not found" in out
+
+
+def test_default_workflow_agents(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "home"))
+    root = tmp_path / "repo"
+    root.mkdir()
+    installer.install(str(root), ["all"])
+    for path in ("CLAUDE.md", "AGENTS.md", ".github/copilot-instructions.md"):
+        body = (root / path).read_text()
+        assert "first invoke `ctxloop_pack`" in body
+        assert "ctxloop_memory_record" in body
+        assert "Never automatically verify or approve" in body
+    paths = [root / folder / (name + suffix)
+             for folder, suffix in ((".claude/agents", ".md"), (".github/agents", ".agent.md"), (".codex/agents", ".toml"))
+             for name in ("ctxloop-implementer", "ctxloop-retriever")]
+    assert all(p.exists() for p in paths)
+    installer.uninstall(str(root), ["all"])
+    assert not any(p.exists() for p in paths)
