@@ -10,7 +10,7 @@ def test_benchmark_only_dashboard(tmp_path):
     html = build_html(project, "graph.html")
     overview = html.split('id="top">', 1)[1].split('</main>', 1)[0].split('id="tokens"', 1)[0]
     assert "No live usage recorded yet" in html
-    assert "Estimated tokens saved" in overview
+    assert "Estimated context tokens avoided" in overview
     assert '<div class="k-v">0</div>' in overview
     assert "900" not in overview
     assert "Benchmark estimates" in html
