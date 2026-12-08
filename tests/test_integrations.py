@@ -393,5 +393,12 @@ def test_default_workflow_agents(tmp_path, monkeypatch):
              for folder, suffix in ((".claude/agents", ".md"), (".github/agents", ".agent.md"), (".codex/agents", ".toml"))
              for name in ("ctxloop-implementer", "ctxloop-retriever")]
     assert all(p.exists() for p in paths)
+    for p in paths:
+        body = p.read_text()
+        if "retriever" in p.name:
+            assert "Strictly read-only" in body
+            assert "call `ctxloop_memory_record`" not in body
+        else:
+            assert "Do not delegate recording to the retriever" in body
     installer.uninstall(str(root), ["all"])
     assert not any(p.exists() for p in paths)
