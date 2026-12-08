@@ -24,6 +24,7 @@ INSTRUCTIONS = (
 )
 
 TOOLS = [
+    {"name": "ctxloop_context_route", "description": "Experimental opt-in Laya advisor for native, hybrid or graph discovery. Requires local Laya installation.", "inputSchema": {"type": "object", "properties": {"task": {"type": "string"}}, "required": ["task"]}},
     {
         "name": "ctxloop_pack",
         "description": "BEST FIRST CALL for understanding or changing code. Returns a token-budgeted bundle of the exact source "
@@ -232,6 +233,9 @@ def _memory_call(engine: Engine, name: str, args: dict) -> tuple[str, bool]:
 
 
 def _call(engine: Engine, name: str, args: dict) -> tuple[str, bool]:
+    if name == "ctxloop_context_route":
+        from ctxloop.context_router import route
+        return json.dumps(route(engine, str(args.get("task", "")))), False
     if name in MEMORY_TOOLS:
         return _memory_call(engine, name, args)
     if name == "ctxloop_pack":
