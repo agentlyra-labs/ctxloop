@@ -36,6 +36,8 @@ This repo is indexed as a code knowledge graph (Graphify). For every repository-
 4. `ctxloop_impact(name)` before changing a signature or behaviour.
 5. Fall back to grep/Read for literal strings, config, docs, or when the graph has no match.
 
+After successful implementation and testing, call `ctxloop_memory_record` for meaningful reusable learnings, with source references and actual test evidence. Search existing memories first to avoid duplicates. Never automatically verify or approve candidates, and never record secrets or personal data.
+
 Prefer `Read` with `offset`/`limit` over whole-file reads. If you need long test/build output, run it through `ctxloop run -- <command>` to compress it.
 Interactive map: `graphify-out/graph.html`. Context reduction dashboard: `.ctxloop/dashboard.html` (`ctxloop report`).
 {END}
@@ -44,7 +46,7 @@ Interactive map: `graphify-out/graph.html`. Context reduction dashboard: `.ctxlo
 EXPLORER_AGENT = """---
 name: ctxloop-explorer
 description: Read-only code exploration over the ctxloop knowledge graph. Use for "where is X", "how does Y work", or "what depends on Z" so the main context only receives a short answer.
-tools: mcp__ctxloop__ctxloop_pack, mcp__ctxloop__gs_find, mcp__ctxloop__gs_symbol, mcp__ctxloop__gs_impact, mcp__ctxloop__gs_outline, Read
+tools: mcp__ctxloop__ctxloop_pack, mcp__ctxloop__ctxloop_find, mcp__ctxloop__ctxloop_symbol, mcp__ctxloop__ctxloop_impact, mcp__ctxloop__ctxloop_outline, Read
 model: haiku
 ---
 You explore a codebase through the ctxloop tools and report back briefly.
@@ -111,7 +113,7 @@ def handoff_agent(tier: str, model: str) -> str:
 
 _DESC = "Answer a code question or task from the ctxloop code graph (exact code, token-budgeted)"
 _DESC_DEEP = "Same as /ctxloop but on your session's own model, for harder tasks (refactors, debugging, multi-file changes)"
-_TOOLS = ", ".join(f"mcp__ctxloop__gs_{t}" for t in ("route", "pack", "find", "symbol", "impact", "outline", "savings"))
+_TOOLS = ", ".join(f"mcp__ctxloop__ctxloop_{t}" for t in ("route", "pack", "find", "symbol", "impact", "outline", "savings"))
 _DELEGATE = "Task, Agent"
 
 
@@ -336,6 +338,28 @@ def _codex(root: Path, plan: Plan, scope: str) -> None:
              lambda: _write_owned(xpath, codex_prompt()))
 
 
+def _workflow_agents(root: Path, plan: Plan, chosen: list[str]) -> None:
+    """Optional specialist agents; default chat uses the persistent GUIDE."""
+    instructions = GUIDE.replace(BEGIN, "").replace(END, "").strip()
+    for name, objective in (
+        ("ctxloop-implementer", "Implement changes, test them and record reusable candidate learnings."),
+        ("ctxloop-retriever", "Search memories, retrieve verified context and apply relevant patterns."),
+    ):
+        body = CMD_MARK + "\n\n" + objective + "\n\n" + instructions
+        if "claude" in chosen:
+            p = root / ".claude" / "agents" / (name + ".md")
+            content = f"---\nname: {name}\ndescription: {objective}\n---\n{body}\n"
+            plan.add(p, "add specialist agent", lambda p=p, content=content: _write_owned(p, content))
+        if "copilot" in chosen:
+            p = root / ".github" / "agents" / (name + ".agent.md")
+            content = f"---\nname: {name}\ndescription: {objective}\n---\n{body}\n"
+            plan.add(p, "add specialist agent", lambda p=p, content=content: _write_owned(p, content))
+        if "codex" in chosen:
+            p = root / ".codex" / "agents" / (name + ".toml")
+            content = f"name = {json.dumps(name)}\ndescription = {json.dumps(objective)}\ndeveloper_instructions = {json.dumps(body)}\n"
+            plan.add(p, "add specialist agent", lambda p=p, content=content: _write_owned(p, content))
+
+
 def _gitignore(root: Path, plan: Plan) -> None:
     def fn():
         p = root / ".gitignore"
@@ -451,6 +475,7 @@ def install(root: str, clients: list[str], dry_run: bool = False, allow_tools: b
         _copilot(r, plan)
     if "codex" in chosen:
         _codex(r, plan, codex_scope)
+    _workflow_agents(r, plan, chosen)
     _gitignore(r, plan)
     lines = list(legacy_actions)
     for path, desc, fn in plan.actions:
@@ -543,4 +568,9 @@ def uninstall(root: str, clients: list[str], codex_scope: str = "project") -> li
             out.append("removed block from AGENTS.md")
         if _remove_owned(_codex_prompt_path()):
             out.append("removed Codex custom prompt ctxloop")
+    for client, folder, suffix in (("claude", ".claude/agents", ".md"), ("copilot", ".github/agents", ".agent.md"), ("codex", ".codex/agents", ".toml")):
+        if client in chosen:
+            for name in ("ctxloop-implementer", "ctxloop-retriever"):
+                if _remove_owned(r / folder / (name + suffix)):
+                    out.append(f"removed {client} {name}")
     return out or ["nothing to remove"]
