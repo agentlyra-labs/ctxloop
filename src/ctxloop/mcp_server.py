@@ -107,7 +107,7 @@ TOOLS += [
   },
   {
     "name": "ctxloop_memory_record",
-    "description": "Record a candidate learning; does not verify it.",
+    "description": "Assess a potential learning and record only if qualified; returns decision and reason.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -126,6 +126,7 @@ TOOLS += [
         "learning": {
           "type": "string"
         },
+        "qualification": {"type": "object", "properties": {"novel": {"type": "boolean"}, "reusable": {"type": "boolean"}, "futureValue": {"type": "boolean"}}, "required": ["novel", "reusable", "futureValue"], "additionalProperties": False},
         "evidence": {
           "type": "array",
           "items": {
@@ -210,7 +211,7 @@ def _memory_call(engine: Engine, name: str, args: dict) -> tuple[str, bool]:
         if name == "ctxloop_memory_search":
             result = client.request("search", query=args["query"], limit=args.get("limit", 20))
         elif name == "ctxloop_memory_record":
-            result = client.request("record", value={k: args[k] for k in ("type", "title", "learning", "evidence") if k in args})
+            result = client.request("qualify", value={k: args[k] for k in ("type", "title", "learning", "evidence", "qualification") if k in args})
         elif name == "ctxloop_memory_stats":
             result = client.request("stats")
         elif name == "ctxloop_skill_propose":
