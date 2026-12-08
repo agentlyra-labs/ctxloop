@@ -342,6 +342,10 @@ def _codex(root: Path, plan: Plan, scope: str) -> None:
 
 def _workflow_agents(root: Path, plan: Plan, chosen: list[str]) -> None:
     """Optional specialist agents; default chat uses the persistent GUIDE."""
+    from ctxloop.project_intelligence import discover, write_index, agent_guidance
+    profile = discover(root)
+    plan.add(root / ".ctxloop" / "project-intelligence.json", "index project documentation and workflows", lambda: write_index(root, profile))
+    guidance = agent_guidance(profile)
     instructions = GUIDE.replace(BEGIN, "").replace(END, "").strip()
     for name, objective in (
         ("ctxloop-implementer", "Implement changes, test them and submit learning qualification assessments."),
@@ -354,8 +358,8 @@ def _workflow_agents(root: Path, plan: Plan, chosen: list[str]) -> None:
                         "Never edit files, run tests, refresh the graph explicitly, record or qualify memory, "
                         "propose skills, verify or approve. Delegate implementation and learning to the implementer.")
         else:
-            specific = instructions + "\\n\\nOwn implementation, testing, graph refresh and qualification. Do not delegate recording to the retriever."
-        body = CMD_MARK + "\\n\\n" + objective + "\\n\\n" + specific
+            specific = instructions + "\n\nOwn implementation, testing, graph refresh and qualification. Do not delegate recording to the retriever."
+        body = CMD_MARK + "\n\n" + objective + "\n\n" + specific + "\n\n" + guidance
         if "claude" in chosen:
             p = root / ".claude" / "agents" / (name + ".md")
             content = f"---\nname: {name}\ndescription: {objective}\n---\n{body}\n"
