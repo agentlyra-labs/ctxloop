@@ -12,10 +12,10 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-from graphsnip import __version__
-from graphsnip import ledger as _ledger
-from graphsnip.project import Project
-from graphsnip.tokens import method
+from ctxloop import __version__
+from ctxloop import ledger as _ledger
+from ctxloop.project import Project
+from ctxloop.tokens import method
 
 e = html.escape
 
@@ -46,7 +46,7 @@ def _bars(items: list[tuple[str, int, str, str]], width: int = 980) -> str:
 
 def _lines(timeline: list[dict], width: int = 720, height: int = 260) -> str:
     if len(timeline) < 2:
-        return '<p class="muted">Not enough calls yet to draw a curve. Use the tools (or run <code>graphsnip bench</code>) and re-generate.</p>'
+        return '<p class="muted">Not enough calls yet to draw a curve. Use the tools (or run <code>ctxloop bench</code>) and re-generate.</p>'
     pad_l, pad_r, pad_t, pad_b = 54, 14, 14, 34
     W, H = width - pad_l - pad_r, height - pad_t - pad_b
     mx = max(t["baseline"] for t in timeline) or 1
@@ -61,7 +61,7 @@ def _lines(timeline: list[dict], width: int = 720, height: int = 260) -> str:
     base = " ".join(f"{X(i):.1f},{Y(t['baseline']):.1f}" for i, t in enumerate(timeline))
     ret = " ".join(f"{X(i):.1f},{Y(t['returned']):.1f}" for i, t in enumerate(timeline))
     area = base + " " + " ".join(f"{X(i):.1f},{Y(t['returned']):.1f}" for i, t in reversed(list(enumerate(timeline))))
-    out = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Cumulative tokens with and without graphsnip" class="chart">']
+    out = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Cumulative tokens with and without ctxloop" class="chart">']
     for frac in (0, 0.25, 0.5, 0.75, 1):
         y = pad_t + H * (1 - frac)
         out.append(f'<line x1="{pad_l}" x2="{width - pad_r}" y1="{y:.1f}" y2="{y:.1f}" class="grid"/>')
@@ -85,7 +85,7 @@ def _percall(series: list[dict], width: int = 760, height: int = 330) -> str:
 
     pts = [x for x in series if x["baseline"] > 0 and x["returned"] > 0]
     if not pts:
-        return '<p class="muted">No calls recorded yet. Use the tools (or run <code>graphsnip bench</code>) and re-generate.</p>'
+        return '<p class="muted">No calls recorded yet. Use the tools (or run <code>ctxloop bench</code>) and re-generate.</p>'
     pl, pr, pt, pb = 52, 10, 22, 40
     W, H = width - pl - pr, height - pt - pb
     vals = [x["returned"] for x in pts] + [x["baseline"] for x in pts]
@@ -99,7 +99,7 @@ def _percall(series: list[dict], width: int = 760, height: int = 330) -> str:
     k = len(pts)
     slot = W / k
     bw = max(3.0, min(26.0, slot * 0.38))
-    out = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Tokens per call with and without graphsnip, log scale" class="chart">']
+    out = [f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="Tokens per call with and without ctxloop, log scale" class="chart">']
     e10 = int(math.log10(lo))
     while 10 ** e10 <= hi:
         y = Y(10 ** e10)
@@ -110,14 +110,14 @@ def _percall(series: list[dict], width: int = 760, height: int = 330) -> str:
         cx = pl + slot * (i + 0.5)
         yb, yr = Y(x["baseline"]), Y(x["returned"])
         mult = x["baseline"] / x["returned"]
-        tip = f'{x["tool"]}: {x["query"]} | baseline {x["baseline"]:,} vs graphsnip {x["returned"]:,} tokens ({mult:.0f}x fewer)'
+        tip = f'{x["tool"]}: {x["query"]} | baseline {x["baseline"]:,} vs ctxloop {x["returned"]:,} tokens ({mult:.0f}x fewer)'
         out.append(f'<g><title>{e(tip)}</title><rect x="{cx - bw - 1:.1f}" y="{yb:.1f}" width="{bw:.1f}" height="{pt + H - yb:.1f}" class="b-grep" rx="2"/>'
                    f'<rect x="{cx + 1:.1f}" y="{yr:.1f}" width="{bw:.1f}" height="{pt + H - yr:.1f}" class="b-cg" rx="2"/>')
         if slot >= 34:
             out.append(f'<text x="{cx:.1f}" y="{yb - 5:.1f}" text-anchor="middle" class="num" style="font-size:12px">{mult:.0f}×</text>')
         out.append("</g>")
         if k <= 12 or i % max(1, k // 10) == 0:
-            out.append(f'<text x="{cx:.1f}" y="{height - 22}" text-anchor="middle" class="axis">{e(x["tool"].replace("gs_", ""))}</text>'
+            out.append(f'<text x="{cx:.1f}" y="{height - 22}" text-anchor="middle" class="axis">{e(x["tool"].replace("ctxloop_", ""))}</text>'
                        f'<text x="{cx:.1f}" y="{height - 9}" text-anchor="middle" class="axis">#{i + 1}</text>')
     out.append("</svg>")
     return "".join(out)
@@ -151,13 +151,13 @@ def _tradeoff(bench: dict, width: int = 760, height: int = 320) -> str:
 
     t = bench["totals"]
     nt = max(1, t["tasks"])
-    pts = [("graphsnip", t["graphsnip_tokens"], t["answered"] / nt, "var(--cg)", "answered with exact code"),
+    pts = [("ctxloop", t["ctxloop_tokens"], t["answered"] / nt, "var(--cg)", "answered with exact code"),
            ("grep + read", t["naive_tokens"], t["naive_answered"] / nt, "var(--grep)", "whole files"),
            ("Graphify + read", t["graphify_read_tokens"], t["graphify_answered"] / nt, "var(--gfyread)", "map, then whole files"),
            ("Graphify alone", t["graphify_tokens"], t["graphify_answered"] / nt, "var(--gfy)", "map only, no source code")]
     pts = [x for x in pts if x[1] > 0]
     if not pts:
-        return '<p class="muted">Run <code>graphsnip bench</code> to see this view.</p>'
+        return '<p class="muted">Run <code>ctxloop bench</code> to see this view.</p>'
     pl, pr, pt, pb = 52, 24, 26, 44
     W, H = width - pl - pr, height - pt - pb
     ymin = max(0.0, math.floor(min(x[2] for x in pts) * 10 - 2) / 10)  # zoom the accuracy axis; labelled on the chart
@@ -196,21 +196,21 @@ def _chart_card(head: dict, head_label: str, bench: dict | None) -> str:
     ratios = sorted(x["baseline"] / x["returned"] for x in ser if x["baseline"] > 0 and x["returned"] > 0)
     med = ratios[len(ratios) // 2] if ratios else 0
     tabs = [("pc", "Per call", _percall(ser),
-             f'Each pair is one tool call: grey = what grep + read would have cost, teal = what graphsnip returned (log scale). '
+             f'Each pair is one tool call: grey = what grep + read would have cost, teal = what ctxloop returned (log scale). '
              + (f'<b>Typical call: {med:.0f}× fewer tokens.</b>' if med else "")),
             ("sv", "Tokens saved", _saved_line(head["timeline"]), "Running total of tokens kept out of the context window.")]
     if bench:
         t = bench["totals"]
         tabs.append(("ea", "Efficiency vs accuracy", _tradeoff(bench),
-                     f'Same {t["tasks"]} questions, four approaches. <b>graphsnip answered {t["answered"]}/{t["tasks"]} with exact source code using '
-                     f'{100 - t["saved_pct"]:.0f}% of the tokens</b> of grep + read ({t["naive_answered"]}/{t["tasks"]}). "Answered" = expected symbol present; for graphsnip its source code must be too. '
+                     f'Same {t["tasks"]} questions, four approaches. <b>ctxloop answered {t["answered"]}/{t["tasks"]} with exact source code using '
+                     f'{100 - t["saved_pct"]:.0f}% of the tokens</b> of grep + read ({t["naive_answered"]}/{t["tasks"]}). "Answered" = expected symbol present; for ctxloop its source code must be too. '
                      f'Graphify alone finds the symbol but returns no code.'))
-    tabs.append(("cu", "Cumulative", _lines(head["timeline"]), "Both running totals on one linear axis; the graphsnip line hugs zero because it is so small."))
+    tabs.append(("cu", "Cumulative", _lines(head["timeline"]), "Both running totals on one linear axis; the ctxloop line hugs zero because it is so small."))
     btns = "".join(f'<button type="button" class="tab{" on" if i == 0 else ""}" data-t="{k}">{e(lbl)}</button>' for i, (k, lbl, _, _) in enumerate(tabs))
     panels = "".join(f'<div class="tp" data-p="{k}"{"" if i == 0 else " hidden"}>{svg}<p class="sub" style="margin-top:6px">{cap}</p></div>'
                      for i, (k, _, svg, cap) in enumerate(tabs))
-    legend = ('<div class="legend"><span><i class="dot" style="background:var(--grep)"></i>without graphsnip (baseline)</span>'
-              '<span><i class="dot" style="background:var(--cg)"></i>with graphsnip</span></div>')
+    legend = ('<div class="legend"><span><i class="dot" style="background:var(--grep)"></i>without ctxloop (baseline)</span>'
+              '<span><i class="dot" style="background:var(--cg)"></i>with ctxloop</span></div>')
     return (f'<section class="card"><h2>Efficiency and accuracy</h2><div class="sub">{e(head_label)}</div>'
             f'<div class="tabs">{btns}</div>{panels}{legend}</section>')
 
@@ -395,7 +395,7 @@ def _usd(v: float) -> str:
 
 
 def _load_ab(project: Project) -> dict | None:
-    p = project.gs_dir / "ab.json"
+    p = project.ctxloop_dir / "ab.json"
     try:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     except Exception:
@@ -403,7 +403,7 @@ def _load_ab(project: Project) -> dict | None:
 
 
 def _retrieval_card(project: Project) -> str:
-    p = project.gs_dir / "retrieval.json"
+    p = project.ctxloop_dir / "retrieval.json"
     try:
         res = json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     except Exception:
@@ -419,8 +419,8 @@ def _retrieval_card(project: Project) -> str:
                  f"<td class='r'>{k['tokens']:,} → {h['tokens']:,}</td></tr>")
     warn = ('<p class="sub" style="color:var(--bad)">Hybrid missed questions that keyword search found: do not ship this model or setting for this repo.</p>'
             if t["lost"] else "")
-    body = (f'<p class="sub">Same questions asked of <code>gs_pack</code> twice: keyword only, then keyword + semantic ({e(str(res.get("model")))}). '
-            f'Found means every expected symbol or string is in the result. Run <code>graphsnip eval</code> to refresh.</p>'
+    body = (f'<p class="sub">Same questions asked of <code>ctxloop_pack</code> twice: keyword only, then keyword + semantic ({e(str(res.get("model")))}). '
+            f'Found means every expected symbol or string is in the result. Run <code>ctxloop eval</code> to refresh.</p>'
             f'<div style="overflow:auto"><table><thead><tr><th>Question</th><th class="r">Keyword</th><th class="r">Hybrid</th><th class="r">Tokens returned</th></tr></thead>'
             f'<tbody>{rows}</tbody></table></div>{warn}')
     return _fold("retrieval", "Semantic search: keyword vs hybrid",
@@ -434,8 +434,8 @@ def _signed(v: float, digits: int = 4) -> str:
 def _ab_card(project: Project) -> str:
     ab = _load_ab(project)
     if not ab:
-        return ('<section class="card" id="ab"><h2>Measured A/B</h2><p class="sub">Not run yet. <code>graphsnip ab --yes</code> answers your benchmark questions in '
-                'headless Claude Code with and without graphsnip and records the <b>real</b> tokens and cost the CLI reports. It spends real usage '
+        return ('<section class="card" id="ab"><h2>Measured A/B</h2><p class="sub">Not run yet. <code>ctxloop ab --yes</code> answers your benchmark questions in '
+                'headless Claude Code with and without ctxloop and records the <b>real</b> tokens and cost the CLI reports. It spends real usage '
                 '(capped; default $5), so it is never run automatically.</p></section>')
     t = ab["totals"]
     kp = "".join([
@@ -443,7 +443,7 @@ def _ab_card(project: Project) -> str:
              f"${t['control_cost']:.4f} → ${t['treat_cost']:.4f} ({abs(t['cost_saved_pct'])}% {'less' if t['cost_saved'] >= 0 else 'more'})", accent=t["cost_saved"] >= 0),
         _kpi("Context tokens saved" if t["context_saved"] >= 0 else "Context tokens increase", n(abs(t["context_saved"])),
              f"{n(t['control_context'])} → {n(t['treat_context'])} ({abs(t['context_saved_pct'])}%)"),
-        _kpi("Expected symbols found", f"{t['treat_hits']}/{t['hit_known']}", f"without graphsnip {t['control_hits']}/{t['hit_known']}"),
+        _kpi("Expected symbols found", f"{t['treat_hits']}/{t['hit_known']}", f"without ctxloop {t['control_hits']}/{t['hit_known']}"),
         _kpi("Runs", n(ab["paired_tasks"] * ab["repeats"] * 2), f"{ab['repeats']} per task per arm · model {ab['model']}"),
     ])
     rows = ""
@@ -466,11 +466,11 @@ def _ab_card(project: Project) -> str:
             f'<div class="grid4" style="margin-top:6px">{kp}</div>'
             f'<div style="overflow:auto"><table><thead><tr><th>Question</th><th class="r">Without $</th><th class="r">With $</th><th class="r">Saved</th>'
             f'<th class="r">Context tokens</th><th class="r">Turns</th><th class="r">Cache-write tokens</th><th class="r">Output tokens</th><th class="r">Found</th></tr></thead><tbody>{rows}</tbody></table></div>'
-            f'<p class="sub">Arrows read without → with graphsnip. If cost is up while context is flat, look at turns, cache-write (billed at a premium for each fresh session) and output.</p>{note}</div></details></section>')
+            f'<p class="sub">Arrows read without → with ctxloop. If cost is up while context is flat, look at turns, cache-write (billed at a premium for each fresh session) and output.</p>{note}</div></details></section>')
 
 
 def _routing_card(project: Project, recs: list[dict], price: float) -> str:
-    from graphsnip import router, usage
+    from ctxloop import router, usage
 
     cfg = router.config(project)
     rs = router.summarize(recs, cfg)
@@ -479,32 +479,32 @@ def _routing_card(project: Project, recs: list[dict], price: float) -> str:
     mod = lambda c, t: (cfg["models"].get(c) or {}).get(t) or "-"  # noqa: E731
 
     # ---- explainer (collapsed)
-    flow = ('<div class="flow"><span class="st">Task typed in /graphsnip</span><span class="ar">→</span><span class="st">gs_route scores it<br>(wording + graph size)</span>'
+    flow = ('<div class="flow"><span class="st">Task typed in /ctxloop</span><span class="ar">→</span><span class="st">ctxloop_route scores it<br>(wording + graph size)</span>'
             '<span class="ar">→</span><span class="st g">light enough: the cheap model (e.g. Haiku) answers</span></div>'
-            '<div class="flow"><span class="st">gs_route says it is too hard</span><span class="ar">→</span>'
+            '<div class="flow"><span class="st">ctxloop_route says it is too hard</span><span class="ar">→</span>'
             '<span class="st w">prints "Escalating to &lt;model&gt;…"</span><span class="ar">→</span>'
             '<span class="st w">a stronger-model subagent (Sonnet / Opus) does the work</span><span class="ar">→</span><span class="st g">same answer, no re-typing</span></div>')
     status_rows = "".join(f"<tr><td><code>{k}</code></td><td>{v}</td></tr>" for k, v in [
         ("routed", "the running tier matched the decision; savings are credited"),
         ("escalate", "the pinned light model was too weak, so the task was handed to a stronger one (or stopped, on clients that cannot hand off)"),
-        ("session", "ran on the session's own model on purpose (/graphsnip-deep); counted as a missed downgrade if a cheaper tier would do"),
+        ("session", "ran on the session's own model on purpose (/ctxloop-deep); counted as a missed downgrade if a cheaper tier would do"),
         ("overpowered", "ran on a stronger tier than needed"),
         ("advisory", "decision only; nothing verified which model ran, so no savings are claimed")])
     client_rows = "".join(f"<tr><td>{c}</td><td>{h}</td><td>{v}</td></tr>" for c, h, v in [
-        ("Claude Code", "<code>/graphsnip</code> pinned to the light model; hard tasks hand off to a Sonnet/Opus subagent automatically", "transcripts (<code>graphsnip usage</code>)"),
-        ("Copilot (VS Code)", "<code>/graphsnip</code> pinned only if <code>routing.models.copilot.light</code> is set; hard tasks need <code>/graphsnip-deep</code>", "not available"),
-        ("Codex", "<code>graphsnip codex \"task\"</code> picks the tier and runs <code>codex exec -m &lt;model&gt;</code>; the prompt file alone is advisory", "launcher knows the model it passed")])
+        ("Claude Code", "<code>/ctxloop</code> pinned to the light model; hard tasks hand off to a Sonnet/Opus subagent automatically", "transcripts (<code>ctxloop usage</code>)"),
+        ("Copilot (VS Code)", "<code>/ctxloop</code> pinned only if <code>routing.models.copilot.light</code> is set; hard tasks need <code>/ctxloop-deep</code>", "not available"),
+        ("Codex", "<code>ctxloop codex \"task\"</code> picks the tier and runs <code>codex exec -m &lt;model&gt;</code>; the prompt file alone is advisory", "launcher knows the model it passed")])
     tier_rows = "".join(f"<tr><td>{t}</td><td>{e(mod('claude', t))}</td><td>{e(mod('codex', t))}</td><td class='r'>${cfg['prices'][t][0]:g} / ${cfg['prices'][t][1]:g}</td></tr>" for t in router.TIERS)
     explain = _fold_inner("How routing works, statuses and client support",
         flow + '<h2 style="font-size:15px;margin-top:12px">Statuses</h2><table><tbody>' + status_rows + '</tbody></table>'
         '<h2 style="font-size:15px;margin-top:14px">Per client</h2><table><thead><tr><th>Client</th><th>How the model is switched</th><th>Verified by</th></tr></thead><tbody>' + client_rows + '</tbody></table>'
         '<h2 style="font-size:15px;margin-top:14px">Tiers, models and prices used for estimates</h2><table><thead><tr><th>Tier</th><th>Claude model</th><th>Codex model</th><th class="r">$ per M tokens (in / out)</th></tr></thead><tbody>'
-        + tier_rows + '</tbody></table><p class="sub">Prices are editable placeholders (<code>routing.prices</code> in <code>.graphsnip/config.json</code>). '
+        + tier_rows + '</tbody></table><p class="sub">Prices are editable placeholders (<code>routing.prices</code> in <code>.ctxloop/config.json</code>). '
         'Routing saves dollars per token, not tokens; the token savings above come from the graph alone.</p>')
 
     if not rs["decisions"]:
-        return ('<section class="card" id="routing"><h2>Model routing</h2><p class="sub">No routing decisions yet. Use <code>/graphsnip</code> in your agent '
-                '(or <code>graphsnip route "your task"</code>) and this section fills in.</p>' + explain + '</section>')
+        return ('<section class="card" id="routing"><h2>Model routing</h2><p class="sub">No routing decisions yet. Use <code>/ctxloop</code> in your agent '
+                '(or <code>ctxloop route "your task"</code>) and this section fills in.</p>' + explain + '</section>')
 
     kp = "".join([
         _kpi("Routing decisions", n(rs["decisions"]), " · ".join(f"{k} {v}" for k, v in rs["by_tier"].items() if v) or "-"),
@@ -524,13 +524,13 @@ def _routing_card(project: Project, recs: list[dict], price: float) -> str:
         mrows = "".join(f"<tr><td>{e('other (synthetic/unknown)' if k == 'other' else k)}</td><td class='r'>{n(v['messages'])}</td><td class='r'>{n(v['input'])}</td>"
                         f"<td class='r'>{n(v['output'])}</td><td class='r'>{n(v['cache_read'])}</td><td class='r'>${v['usd']:.2f}</td></tr>"
                         for k, v in sorted(u["families"].items(), key=lambda kv: -kv[1]["usd"]))
-        span = f"since {e(str(u['since'])[:10])} (first graphsnip call)" if u.get("since") else "all history in this project"
+        span = f"since {e(str(u['since'])[:10])} (first ctxloop call)" if u.get("since") else "all history in this project"
         meas = _fold_inner("Measured: which model actually answered (Claude Code transcripts)",
             f'<p class="sub">{span}. Cost = list-price equivalent for these tokens, <b>not your bill</b> (plans and caching change what you pay). '
             f'Cache-read tokens are billed at 10% of the input price in this estimate.</p>'
             f'<table><thead><tr><th>Model</th><th class="r">Replies</th><th class="r">Input</th><th class="r">Output</th><th class="r">Cache read</th>'
             f'<th class="r">≈ List-price cost</th></tr></thead><tbody>{mrows}</tbody></table>')
-    return (f'<section class="card" id="routing"><h2>Model routing</h2><div class="sub">graphsnip scores each task and steers it to the cheapest model tier that can do it. '
+    return (f'<section class="card" id="routing"><h2>Model routing</h2><div class="sub">ctxloop scores each task and steers it to the cheapest model tier that can do it. '
             f'Dollars are estimates; savings are counted only when the running model matched the decision.</div>'
             f'<div class="grid4" style="margin-top:12px">{kp}</div>{events}{explain}{meas}</section>')
 
@@ -547,7 +547,7 @@ def _memory_library(project, cfg, include_details):
         return "<p>Private records omitted from bundle.</p>", "<p>Private skills omitted from bundle.</p>"
     if not (project.root / ".memory-engine" / "memory" / "memory.db").is_file():
         return "<p>No local memory database yet.</p>", "<p>No local skills yet.</p>"
-    from graphsnip.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+    from ctxloop.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
     client = MemoryClient(project.root)
     try:
         stats = client.request("stats")
@@ -571,11 +571,11 @@ def _memory_library(project, cfg, include_details):
 
 
 def _memory_evaluation(project):
-    path = project.gs_dir / "memory-eval.jsonl"
+    path = project.ctxloop_dir / "memory-eval.jsonl"
     if not path.is_file():
-        return '<p class="sub">No four-arm results yet. Place externally measured trials in <code>.graphsnip/memory-eval.jsonl</code>. See docs/memory-evaluation.md.</p>'
+        return '<p class="sub">No four-arm results yet. Place externally measured trials in <code>.ctxloop/memory-eval.jsonl</code>. See docs/memory-evaluation.md.</p>'
     try:
-        from graphsnip.memory_eval import evaluate
+        from ctxloop.memory_eval import evaluate
         if path.stat().st_size > 10_000_000:
             raise ValueError("too large")
         report = evaluate([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()])
@@ -646,7 +646,7 @@ APP_JS = """<script>
 def build_html(project: Project, graph_href: str, include_details: bool = True) -> str:
     cfg = project.config()
     price = float(cfg.get("price_per_mtok", 3.0))
-    recs = _ledger.Ledger(project.gs_dir).read()
+    recs = _ledger.Ledger(project.ctxloop_dir).read()
     live = _ledger.summarize(recs, price, sources={"agent", "cli", "shell"})
     mem = _ledger.summarize_memory(recs, sources={"agent", "cli", "shell"})
     inventory, skills = _memory_library(project, cfg.get("memory"), include_details)
@@ -664,7 +664,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     )
     bench_s = _ledger.summarize(recs, price, sources={"bench"})
     bench = None
-    bp = project.gs_dir / "bench.json"
+    bp = project.ctxloop_dir / "bench.json"
     if bp.exists():
         try:
             bench = json.loads(bp.read_text(encoding="utf-8"))
@@ -713,7 +713,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             ("grep + read files", t["naive_tokens"], "b-grep", "no graph"),
             ("Graphify + read files", t["graphify_read_tokens"], "b-gfyread", "map, then read whole files"),
             ("Graphify query alone", t["graphify_tokens"], "b-gfy", "map only, no source code"),
-            ("graphsnip", t["graphsnip_tokens"], "b-cg", f"{t['answered']}/{t['tasks']} answered with code"),
+            ("ctxloop", t["ctxloop_tokens"], "b-cg", f"{t['answered']}/{t['tasks']} answered with code"),
         ]
         bench_parts.append(
             f'<h2>Same questions, four approaches</h2>'
@@ -722,7 +722,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<div class="callout" style="margin-top:12px"><b>{t["saved_pct"]}% fewer tokens</b> than grep + read, and '
             f'<b>{t["saved_vs_graphify_read_pct"]}% fewer</b> than using Graphify alone and then reading the files it points to. '
             f'Graphify\'s query is cheaper still, but it returns a map without source code, so the agent has to read files afterwards. '
-            f'graphsnip returns the exact code in the same step.</div>')
+            f'ctxloop returns the exact code in the same step.</div>')
 
     # --- timeline + by tool
     tl_src = head["timeline"]
@@ -742,15 +742,15 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     if bench:
         trs = ""
         for r in bench["tasks"]:
-            saved = f"{100 * (1 - r['graphsnip_tokens'] / r['naive_tokens']):.0f}%" if r["naive_tokens"] and r["graphsnip_tokens"] else "-"
+            saved = f"{100 * (1 - r['ctxloop_tokens'] / r['naive_tokens']):.0f}%" if r["naive_tokens"] and r["ctxloop_tokens"] else "-"
             trs += (f'<tr><td>{e(r["question"])}</td><td><span class="chip">{e(r["type"])}</span></td><td class="r">{n(r["naive_tokens"])}</td>'
-                    f'<td class="r">{n(r["graphify_read_tokens"])}</td><td class="r">{n(r["graphsnip_tokens"])}</td><td class="r">{saved}</td>'
-                    f'<td class="{"ok" if r["graphsnip_hit"] else "no"}">{"✓" if r["graphsnip_hit"] else "✗"}</td></tr>')
+                    f'<td class="r">{n(r["graphify_read_tokens"])}</td><td class="r">{n(r["ctxloop_tokens"])}</td><td class="r">{saved}</td>'
+                    f'<td class="{"ok" if r["ctxloop_hit"] else "no"}">{"✓" if r["ctxloop_hit"] else "✗"}</td></tr>')
         bench_parts.append(
-            f'<h2 style="margin-top:18px">Benchmark tasks</h2><div class="sub">edit <code>.graphsnip/tasks.json</code> to use your own questions · '
-            f're-run <code>graphsnip bench</code></div>'
+            f'<h2 style="margin-top:18px">Benchmark tasks</h2><div class="sub">edit <code>.ctxloop/tasks.json</code> to use your own questions · '
+            f're-run <code>ctxloop bench</code></div>'
             f'<div style="overflow:auto"><table style="margin-top:8px"><thead><tr><th>Question</th><th>Type</th><th class="r">grep + read</th>'
-            f'<th class="r">Graphify + read</th><th class="r">graphsnip</th><th class="r">Saved</th><th>OK</th></tr></thead><tbody>{trs}</tbody></table></div>')
+            f'<th class="r">Graphify + read</th><th class="r">ctxloop</th><th class="r">Saved</th><th>OK</th></tr></thead><tbody>{trs}</tbody></table></div>')
 
     # --- recent calls
     if live["recent"]:
@@ -795,12 +795,12 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
 
     sections.append(
         '<section class="card fold" id="method"><details><summary>How these numbers are measured</summary>'
-        '<p><b>Baseline.</b> For each call, graphsnip prices what an agent without the graph would realistically do: grep the question\'s terms and read the '
+        '<p><b>Baseline.</b> For each call, ctxloop prices what an agent without the graph would realistically do: grep the question\'s terms and read the '
         'top 8 matching files in full (symbol reads are priced against reading the whole file). This is deliberately conservative: it is far less than '
         '"read the whole repo", the number Graphify\'s own benchmark compares against.</p>'
-        f'<p><b>Tokens.</b> {e(method())}. Install <code>graphsnip[accurate]</code> for exact cl100k counts; absolute numbers shift a little, ratios barely move.</p>'
+        f'<p><b>Tokens.</b> {e(method())}. Install <code>ctxloop[accurate]</code> for exact cl100k counts; absolute numbers shift a little, ratios barely move.</p>'
         '<p><b>Not counted.</b> Savings are counted once per call. In a real session, tokens that stay in context are re-sent on every later turn, so the real saving compounds; '
-        'this dashboard does not claim that. Shell-output savings (<code>graphsnip run</code>) are exact: raw vs compressed.</p>'
+        'this dashboard does not claim that. Shell-output savings (<code>ctxloop run</code>) are exact: raw vs compressed.</p>'
         '<p><b>Quality.</b> A benchmark task counts as answered only if the expected symbol appears with its source code in the output.</p>'
         '</details></section>')
 
@@ -811,7 +811,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
             f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
-            f'<footer>graphsnip is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; graphsnip adds symbol-level retrieval, '
+            f'<footer>ctxloop is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; ctxloop adds symbol-level retrieval, '
             f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
 
 
@@ -826,7 +826,7 @@ def ensure_vis(project: Project) -> Path | None:
     import tarfile
     import urllib.request
 
-    dest = project.gs_dir / "vendor" / "vis-network.min.js"
+    dest = project.ctxloop_dir / "vendor" / "vis-network.min.js"
     if dest.exists() and dest.stat().st_size > 100_000:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -869,14 +869,14 @@ def _offline_graph(project: Project, out_dir: Path) -> bool:
 
 
 def write_dashboard(project: Project, bundle: str | None = None) -> Path:
-    project.gs_dir.mkdir(parents=True, exist_ok=True)
-    out_dir = Path(bundle).resolve() if bundle else project.gs_dir
+    project.ctxloop_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(bundle).resolve() if bundle else project.ctxloop_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     offline = _offline_graph(project, out_dir)
     if project.graph_html.exists() and not offline:
         import sys
 
-        sys.stderr.write("[graphsnip] note: could not cache vis-network; graph.html will need internet to render.\n")
+        sys.stderr.write("[ctxloop] note: could not cache vis-network; graph.html will need internet to render.\n")
     out = out_dir / "dashboard.html"
     out.write_text(build_html(project, "graph.html", include_details=bundle is None), encoding="utf-8")
     return out
