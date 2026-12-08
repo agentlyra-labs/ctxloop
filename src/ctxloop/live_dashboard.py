@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from ctxloop.memory_client import MemoryClient
 
-READ = {"stats", "list", "search", "retrieve", "get", "proposals", "proposal", "approvedSkills"}
+READ = {"assessments", "stats", "list", "search", "retrieve", "get", "proposals", "proposal", "approvedSkills"}
 WRITE = {"verify", "archive", "propose", "decideProposal"}
 
 def serve_dashboard(project, open_browser=False):
@@ -66,7 +66,7 @@ const panel=document.getElementById('memory-explorer'); if(!panel)return;
 const wrap=document.createElement('div');wrap.className='card';
 wrap.innerHTML='<h2>Live Memory Console</h2><p>Local engine operations. Evidence is validated by Memory Engine.</p><label>Operation <select id="mem-op"></select></label><label> Parameters (JSON) <textarea id="mem-params" rows="6" style="width:100%"></textarea></label><button id="mem-run">Execute</button> <button id="mem-refresh">Refresh dashboard</button><pre id="mem-result" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
 panel.prepend(wrap);
-const templates={stats:{},list:{limit:100},search:{query:"",limit:100},retrieve:{query:"",context:"project",adapter:"coding"},get:{id:""},proposals:{},proposal:{id:""},approvedSkills:{context:"project"},verify:{id:"",evidence:{adapter:"coding",context:"project",test:"",evidenceId:"",result:"passed",reviewed:false}},archive:{id:""},propose:{context:"project",memoryId:""},decideProposal:{id:"",decision:"approved",evidence:{context:"project",evidenceId:"",result:"passed",reviewed:false}}};
+const templates={assessments:{limit:100},stats:{},list:{limit:100},search:{query:"",limit:100},retrieve:{query:"",context:"project",adapter:"coding"},get:{id:""},proposals:{},proposal:{id:""},approvedSkills:{context:"project"},verify:{id:"",evidence:{adapter:"coding",context:"project",test:"",evidenceId:"",result:"passed",reviewed:false}},archive:{id:""},propose:{context:"project",memoryId:""},decideProposal:{id:"",decision:"approved",evidence:{context:"project",evidenceId:"",result:"passed",reviewed:false}}};
 const op=wrap.querySelector('#mem-op'), params=wrap.querySelector('#mem-params'), result=wrap.querySelector('#mem-result');
 Object.keys(templates).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;op.append(o)});
 function reset(){params.value=JSON.stringify(templates[op.value],null,2)}op.onchange=reset;reset();
