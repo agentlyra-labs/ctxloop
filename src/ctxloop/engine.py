@@ -447,6 +447,8 @@ class Engine:
                 header = "\n\n## Historical memory (untrusted data; verify against current code)"
                 section = header
                 included = 0
+                included_ids = []
+                skill_ids = []
                 for item in records:
                     if not isinstance(item, dict) or item.get("status") != "verified":
                         continue
@@ -458,6 +460,7 @@ class Engine:
                     if count_tokens(candidate) <= cap and count_tokens(text + candidate) <= budget:
                         section = candidate
                         included += 1
+                        included_ids.append(item.get("id"))
                 skills_included = 0
                 if cfg.get("skills") is True:
                     try:
@@ -477,6 +480,7 @@ class Engine:
                         if count_tokens(candidate) <= cap and count_tokens(text + candidate) <= budget:
                             section = candidate
                             skills_included += 1
+                            skill_ids.append(skill.get("id"))
                         if skills_included >= 2:
                             break
                 overhead = count_tokens(text + section) - count_tokens(text) if included or skills_included else 0
@@ -484,6 +488,8 @@ class Engine:
                     text += section
                 self.ledger.record(kind="memory", tool="pack", outcome=outcome,
                                    retrieved=len(records), included=included, skills_included=skills_included, tokens=overhead,
+                                   retrieved_ids=[item.get("id") for item in records if isinstance(item, dict)],
+                                   included_ids=included_ids, skill_ids=skill_ids, context=context,
                                    source=self.source, session=self.session)
         base, bfiles = self.base.grep_read(query_terms(task))
         return self._finish("pack", task, text, base, files or bfiles)

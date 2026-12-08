@@ -231,6 +231,13 @@ def cmd_report(a) -> int:
     if not p.has_graph():
         print("No graph yet. Run `ctxloop build` first.")
         return 1
+    if a.live:
+        if a.bundle:
+            print('--live cannot be combined with --bundle', file=sys.stderr)
+            return 2
+        from ctxloop.live_dashboard import serve_dashboard
+        serve_dashboard(p, open_browser=a.open)
+        return 0
     out = write_dashboard(p, bundle=a.bundle)
     print(f"Dashboard written: {out}")
     if a.bundle:
@@ -534,6 +541,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp.add_argument("--since", help="ISO date, e.g. 2026-11-01 (default: all history)")
     sp.add_argument("--all", action="store_true", help="all history (default)")
     sp = add("report", cmd_report, "write the HTML dashboard")
+    sp.add_argument("--live", action="store_true", help="serve local interactive memory dashboard")
     sp.add_argument("--open", action="store_true")
     sp.add_argument("--bundle", metavar="DIR", help="write a self-contained folder (dashboard + graph.html) for sharing")
     sp = add("ab", cmd_ab, "MEASURED A/B: same questions with and without ctxloop in headless Claude Code (real tokens and cost)")
