@@ -27,3 +27,44 @@ def message(text, role=None, *, file=None, **kwargs):
         else:
             role = "info"
     print(paint(text, role, stream), file=stream, **kwargs)
+
+
+def welcome(version, stream=None):
+    """Render the Ctxloop wordmark only on interactive, compatible terminals."""
+    import shutil
+    stream = sys.stdout if stream is None else stream
+    if not getattr(stream, "isatty", lambda: False)() or os.environ.get("CI"):
+        return
+    width = shutil.get_terminal_size((80, 24)).columns
+    glyphs = {
+        "C": (" ███ ", "█    ", "█    ", "█    ", " ███ "),
+        "t": ("  █  ", "████ ", "  █  ", "  █  ", "   ██"),
+        "x": ("     ", "█   █", " █ █ ", "  █  ", "█   █"),
+        "l": (" ██  ", "  █  ", "  █  ", "  █  ", " ███ "),
+        "p": ("     ", "████ ", "█   █", "████ ", "█    "),
+    }
+    loop = (" ██     ██ ", "█  █   █  █", "█   ███   █", "█  █   █  █", " ██     ██ ")
+    left = [" ".join(glyphs[c][i] for c in "Ctxl") for i in range(5)]
+    right = glyphs["p"]
+    def out(line):
+        print(line, file=stream)
+    if width < 58 or os.environ.get("TERM") == "dumb":
+        out(paint(">_ Ctxloop", "success", stream) + "  v" + version)
+        return
+    try:
+        "█╭─╮╰╯∞".encode(getattr(stream, "encoding", None) or "utf-8")
+    except (UnicodeError, LookupError):
+        out(" >_ Ctxloop  v" + version)
+        return
+    out("")
+    out(paint("╭" + "─" * 54 + "╮", "success", stream))
+    out("  " + paint("▪ ▪ ▪", "warning", stream))
+    for i in range(5):
+        prefix = " >_ " if i == 2 else "    "
+        out(paint(prefix + left[i] + " ", "success", stream)
+            + paint(loop[i], "warning", stream)
+            + paint(" " + right[i], "success", stream))
+    out("    Context that builds. Knowledge that stays.")
+    out("    v" + version + "  ·  Local context intelligence")
+    out(paint("╰" + "─" * 54 + "╯", "success", stream))
+    out("")
