@@ -790,10 +790,11 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         f'<div><h2 style="font-size:15px">Index</h2><p class="sub">Languages: {langs or "-"}</p>'
         f'<p class="sub">Built by Graphify (tree-sitter AST, no LLM, nothing left this machine). Report: <code>graphify-out/GRAPH_REPORT.md</code></p></div></div></section>')
     if bench_parts:
-        bt = bench["totals"]
-        sections.append(_fold("benchmark", "Benchmark (offline, same questions on this repo)",
-                              f"{bt['tasks']} tasks · {bt['saved_pct']}% fewer tokens than grep + read · {bt['answered']}/{bt['tasks']} answered with code",
-                              "".join(bench_parts)))
+        bt = bench["totals"] if bench else None
+        summary = (f"{bt['tasks']} tasks · {bt['saved_pct']}% fewer tokens than grep + read · {bt['answered']}/{bt['tasks']} retrieval checks passed"
+                   if bt else "Benchmark ledger only · no task report available")
+        sections.append(_fold("benchmark", "Benchmark (offline, not live usage)",
+                              summary, "".join(bench_parts)))
     sections.insert(1, _routing_card(project, recs, price))  # right after the tokens/by-tool row
     sections.insert(2, _ab_card(project))
     rc = _retrieval_card(project)
