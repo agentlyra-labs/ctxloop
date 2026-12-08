@@ -541,8 +541,7 @@ def _fold_inner(title: str, body: str) -> str:
 
 
 def _memory_library(project, cfg, include_details):
-    if not isinstance(cfg, dict) or cfg.get("enabled") is not True:
-        return "<p>Memory disabled.</p>", "<p>Enable memory to inspect skills.</p>"
+    cfg = cfg if isinstance(cfg, dict) else {}
     if not include_details:
         return "<p>Private records omitted from bundle.</p>", "<p>Private skills omitted from bundle.</p>"
     if not (project.root / ".memory-engine" / "memory" / "memory.db").is_file():
@@ -633,8 +632,9 @@ APP_JS = """<script>
   if(!records.length)return;
   const input=document.createElement('input');input.type='search';input.placeholder='Search '+(id==='memory-explorer'?'memories':'skills');input.setAttribute('aria-label',input.placeholder);input.className='record-search';
   const filter=document.createElement('select');filter.setAttribute('aria-label','Filter by status');
-  ['','candidate','verified','archived','pending','approved','rejected'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v||'All statuses';filter.append(o);});
+  ['','candidate','verified','archived','pending','proposed','approved','rejected'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v||'All statuses';filter.append(o);});
   const count=document.createElement('p');count.className='sub';count.setAttribute('aria-live','polite');
+  filter.className='record-search';
   records[0].before(input,filter,count);
   function apply(){const q=input.value.toLowerCase();let visible=0;records.forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(q)||(filter.value!==''&&d.dataset.status!==filter.value);if(!d.hidden)visible++;});count.textContent=visible+' of '+records.length+' records';}
   input.addEventListener('input',apply);filter.addEventListener('change',apply);apply();
