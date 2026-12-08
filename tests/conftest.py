@@ -2,7 +2,7 @@ import textwrap
 
 import pytest
 
-from graphsnip.project import Project
+from ctxloop.project import Project
 
 FILES = {
     "app/validators.py": '''

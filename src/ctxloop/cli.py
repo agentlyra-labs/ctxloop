@@ -1,4 +1,4 @@
-"""graphsnip command line."""
+"""ctxloop command line."""
 from __future__ import annotations
 
 import argparse
@@ -9,10 +9,10 @@ import os
 import sys
 import webbrowser
 
-from graphsnip import __version__
-from graphsnip import ledger as _ledger
-from graphsnip.engine import Engine, Result
-from graphsnip.project import GraphError, Project
+from ctxloop import __version__
+from ctxloop import ledger as _ledger
+from ctxloop.engine import Engine, Result
+from ctxloop.project import GraphError, Project
 
 
 def _common() -> argparse.ArgumentParser:
@@ -26,14 +26,14 @@ def _emit(r: Result, quiet: bool = False) -> int:
     if r.ok and not quiet:
         pct = f"{100 * (1 - r.returned / r.baseline):.0f}%" if r.baseline else "n/a"
         note = " (duplicate, suppressed)" if r.deduped else ""
-        sys.stderr.write(f"\n[graphsnip] ~{r.returned:,} tokens returned vs ~{r.baseline:,} for grep+read → saved {pct}{note}\n")
+        sys.stderr.write(f"\n[ctxloop] ~{r.returned:,} tokens returned vs ~{r.baseline:,} for grep+read → saved {pct}{note}\n")
     return 0 if r.ok else 1
 
 
 def cmd_build(a) -> int:
     p = Project(a.root)
     if not p.try_lock():
-        print("Another graphsnip refresh is running; waiting for it to finish...")
+        print("Another ctxloop refresh is running; waiting for it to finish...")
         p.wait_unlocked(900.0)
         if p.has_graph() and not a.force:
             s = p.graph_stats()
@@ -54,19 +54,19 @@ def cmd_build(a) -> int:
 
 
 def cmd_embed(a) -> int:
-    from graphsnip import semantic
+    from ctxloop import semantic
 
     p = Project(a.root)
     if a.status:
         st = semantic.status(p)
         if not st["present"]:
-            print("No semantic index yet. Build one with `graphsnip embed` (needs: pip install 'graphsnip[semantic]').")
+            print("No semantic index yet. Build one with `ctxloop embed` (needs: pip install 'ctxloop[semantic]').")
             return 0
         pend = "unknown" if st["pending"] is None else f"{st['pending']:,}"
         print(f"Semantic index: {st['count']:,} symbols, model {st['model']} ({st['dim']} dims), {pend} symbols waiting to be re-embedded.")
         return 0
     if not p.try_lock():
-        print("Another graphsnip refresh is running; waiting for it to finish...")
+        print("Another ctxloop refresh is running; waiting for it to finish...")
         p.wait_unlocked(900.0)
     else:
         p.unlock()
@@ -91,7 +91,7 @@ def cmd_embed(a) -> int:
 
 
 def cmd_eval(a) -> int:
-    from graphsnip import retrieval, semantic
+    from ctxloop import retrieval, semantic
 
     try:
         res = retrieval.run_eval(a.root, a.tasks)
@@ -99,14 +99,14 @@ def cmd_eval(a) -> int:
         print(str(e))
         return 1
     print(retrieval.format_table(res))
-    print("  saved: .graphsnip/retrieval.json (the dashboard shows it)")
+    print("  saved: .ctxloop/retrieval.json (the dashboard shows it)")
     return 0
 
 
 def cmd_status(a) -> int:
     p = Project(a.root)
     if not p.has_graph():
-        print("No graph yet. Run `graphsnip build` or `graphsnip init`.")
+        print("No graph yet. Run `ctxloop build` or `ctxloop init`.")
         return 1
     s = p.graph_stats()
     print(f"Project: {p.root}")
@@ -114,9 +114,9 @@ def cmd_status(a) -> int:
     ch = p.changes()
     if ch and (ch["added"] or ch["modified"] or ch["deleted"]):
         print(f"Stale:   yes, {len(ch['modified'])} modified, {len(ch['added'])} added, {len(ch['deleted'])} deleted "
-              f"(run `graphsnip build`; the server refreshes automatically)")
+              f"(run `ctxloop build`; the server refreshes automatically)")
     else:
-        print(f"Stale:   {'yes, run `graphsnip build` (the server refreshes automatically)' if p.is_stale(0) else 'no'}")
+        print(f"Stale:   {'yes, run `ctxloop build` (the server refreshes automatically)' if p.is_stale(0) else 'no'}")
     if p.refreshing():
         print("Refresh: running now")
     print(f"Mode:    {p.config()['mode']}")
@@ -145,7 +145,7 @@ def cmd_outline(a) -> int:
 
 def cmd_stats(a) -> int:
     p = Project(a.root)
-    recs = _ledger.Ledger(p.gs_dir).read()
+    recs = _ledger.Ledger(p.ctxloop_dir).read()
     price = float(p.config().get("price_per_mtok", 3.0))
     if a.json:
         print(json.dumps({"live": _ledger.summarize(recs, price, {"agent", "cli", "shell"}),
@@ -163,7 +163,7 @@ def cmd_stats(a) -> int:
             print(f"    {tool:<8} {t['calls']:>4} calls  {t['returned']:>9,} vs {t['baseline']:>10,}")
         if s["hooks"]:
             print("  hooks: " + ", ".join(f"{k} ×{v}" for k, v in s["hooks"].items()))
-    from graphsnip import router
+    from ctxloop import router
 
     rs = router.summarize(recs, router.config(p))
     if rs["decisions"]:
@@ -183,7 +183,7 @@ def cmd_codex(a) -> int:
     """Route a task, then launch `codex exec -m <model>` on the chosen tier. Unlike a prompt file this really switches the model."""
     import subprocess
 
-    from graphsnip import router
+    from ctxloop import router
 
     p = Project(a.root)
     cfg = router.config(p)
@@ -196,20 +196,20 @@ def cmd_codex(a) -> int:
     res = eng.route(task, client="codex", running_tier="auto" if model else "session")
     print(res.text, file=sys.stderr)
     if not model:
-        print(f"[graphsnip] no Codex model configured for tier '{tier}'. Set routing.models.codex.{tier} in .graphsnip/config.json "
+        print(f"[ctxloop] no Codex model configured for tier '{tier}'. Set routing.models.codex.{tier} in .ctxloop/config.json "
               f"(any model name your Codex accepts). Running on Codex's default model instead.", file=sys.stderr)
     cmd = ["codex", "exec"] + (["-m", model] if model else []) + a.extra + [task]
     if a.dry_run:
         print(" ".join(cmd))
         return 0
     if not shutil.which("codex"):
-        print("[graphsnip] `codex` was not found on PATH.", file=sys.stderr)
+        print("[ctxloop] `codex` was not found on PATH.", file=sys.stderr)
         return 127
     return subprocess.call(cmd, cwd=str(p.root))
 
 
 def cmd_usage(a) -> int:
-    from graphsnip import router, usage
+    from ctxloop import router, usage
 
     p = Project(a.root)
     u = usage.scan(p.root, router.config(p), since=None if a.all else a.since)
@@ -220,16 +220,16 @@ def cmd_usage(a) -> int:
     for name, row in sorted(u["families"].items(), key=lambda kv: -kv[1]["usd"]):
         print(f"  {name:<7} {row['messages']:>5} replies  in {row['input']:>10,}  out {row['output']:>9,}  cache-read {row['cache_read']:>11,}  ≈ ${row['usd']}")
     print(f"  window: {u['first']} .. {u['last']}")
-    print(f"  total ≈ ${u['usd_total']} list-price equivalent (not your bill; from routing.prices in .graphsnip/config.json)")
+    print(f"  total ≈ ${u['usd_total']} list-price equivalent (not your bill; from routing.prices in .ctxloop/config.json)")
     return 0
 
 
 def cmd_report(a) -> int:
-    from graphsnip.dashboard import write_dashboard
+    from ctxloop.dashboard import write_dashboard
 
     p = Project(a.root)
     if not p.has_graph():
-        print("No graph yet. Run `graphsnip build` first.")
+        print("No graph yet. Run `ctxloop build` first.")
         return 1
     out = write_dashboard(p, bundle=a.bundle)
     print(f"Dashboard written: {out}")
@@ -241,17 +241,17 @@ def cmd_report(a) -> int:
 
 
 def cmd_ab(a) -> int:
-    from graphsnip import ab
+    from ctxloop import ab
 
     if not a.dry_run and not a.yes:
-        print(f"graphsnip ab runs each benchmark question (repeats x 2 arms) as headless Claude Code sessions, with and without graphsnip, and spends real usage\n"
+        print(f"ctxloop ab runs each benchmark question (repeats x 2 arms) as headless Claude Code sessions, with and without ctxloop, and spends real usage\n"
               f"(capped at ${a.max_cost:g} total, ${a.run_budget:g} per run). Re-run with --yes to start, or --dry-run to preview.", file=sys.stderr)
         return 2
     try:
         res = ab.run_ab(a.root, a.tasks, repeats=a.repeats, limit=a.limit, model=a.model, max_cost=a.max_cost, run_budget=a.run_budget,
                         dry_run=a.dry_run, keep=a.keep, claude_bin=a.claude_bin)
     except RuntimeError as e:
-        print(f"[graphsnip ab] {e}", file=sys.stderr)
+        print(f"[ctxloop ab] {e}", file=sys.stderr)
         return 1
     if a.dry_run:
         print(f"Would run {res['runs']} sessions ({res['tasks']} tasks x {res['repeats']} repeats x 2 arms), cap ${res['max_cost']:g}.")
@@ -262,11 +262,11 @@ def cmd_ab(a) -> int:
 
 
 def cmd_bench(a) -> int:
-    from graphsnip.bench import format_table, run_bench, save_default_tasks
+    from ctxloop.bench import format_table, run_bench, save_default_tasks
 
     p = Project(a.root)
     p.ensure_graph(True)
-    if a.init_tasks or (not (p.gs_dir / "tasks.json").exists() and not a.tasks):
+    if a.init_tasks or (not (p.ctxloop_dir / "tasks.json").exists() and not a.tasks):
         path = save_default_tasks(p)
         print(f"Wrote starter tasks to {path} (edit them to use your own questions).\n")
     res = run_bench(a.root, a.tasks)
@@ -278,15 +278,15 @@ def cmd_bench(a) -> int:
 
 
 def cmd_demo(a) -> int:
-    from graphsnip.bench import format_table, run_bench, save_default_tasks
-    from graphsnip.dashboard import write_dashboard
+    from ctxloop.bench import format_table, run_bench, save_default_tasks
+    from ctxloop.dashboard import write_dashboard
 
     p = Project(a.root)
     if not p.has_graph():
         print("Building the Graphify graph (code only, local, no LLM)…")
         s = p.build()
         print(f"  {s['nodes']:,} nodes, {s['edges']:,} edges in {s['seconds']}s\n")
-    if not (p.gs_dir / "tasks.json").exists():
+    if not (p.ctxloop_dir / "tasks.json").exists():
         save_default_tasks(p)
     print("Running benchmark…\n")
     res = run_bench(a.root)
@@ -299,20 +299,20 @@ def cmd_demo(a) -> int:
 
 
 def cmd_serve(a) -> int:
-    from graphsnip.mcp_server import serve
+    from ctxloop.mcp_server import serve
 
     serve(a.root)
     return 0
 
 
 def cmd_hook(a) -> int:
-    from graphsnip.hooks import main_stdin
+    from ctxloop.hooks import main_stdin
 
     return main_stdin(a.root)
 
 
 def cmd_run(a) -> int:
-    from graphsnip.shellfilter import run
+    from ctxloop.shellfilter import run
 
     argv = list(a.cmd)
     if argv and argv[0] == "--":
@@ -325,7 +325,7 @@ def _clients(s: str) -> list[str]:
 
 
 def cmd_install(a) -> int:
-    from graphsnip.installer import install
+    from ctxloop.installer import install
 
     try:
         for ln in install(a.root, _clients(a.clients), dry_run=a.dry_run, allow_tools=a.allow_tools,
@@ -335,12 +335,12 @@ def cmd_install(a) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
     if not a.dry_run:
-        print("\nRestart your agent/IDE so it picks up the MCP server. `graphsnip doctor` checks the setup.")
+        print("\nRestart your agent/IDE so it picks up the MCP server. `ctxloop doctor` checks the setup.")
     return 0
 
 
 def cmd_uninstall(a) -> int:
-    from graphsnip.installer import uninstall
+    from ctxloop.installer import uninstall
 
     for ln in uninstall(a.root, _clients(a.clients), a.codex_scope):
         print(ln)
@@ -348,9 +348,9 @@ def cmd_uninstall(a) -> int:
 
 
 def cmd_init(a) -> int:
-    from graphsnip.bench import format_table, run_bench, save_default_tasks
-    from graphsnip.dashboard import write_dashboard
-    from graphsnip.installer import install
+    from ctxloop.bench import format_table, run_bench, save_default_tasks
+    from ctxloop.dashboard import write_dashboard
+    from ctxloop.installer import install
 
     p = Project(a.root)
     if a.dry_run:
@@ -371,18 +371,18 @@ def cmd_init(a) -> int:
         return 0
     if not a.no_bench:
         print("3/4 Benchmarking on this repo…")
-        save_default_tasks(p) if not (p.gs_dir / "tasks.json").exists() else None
+        save_default_tasks(p) if not (p.ctxloop_dir / "tasks.json").exists() else None
         res = run_bench(a.root)
         print("\n" + format_table(res) + "\n")
     print("4/4 Writing the dashboard…")
     out = write_dashboard(p)
     print(f"    {out}")
-    print("\nDone. Restart your agent/IDE, then ask it a code question. `graphsnip report --open` shows the savings.")
+    print("\nDone. Restart your agent/IDE, then ask it a code question. `ctxloop report --open` shows the savings.")
     return 0
 
 
 def cmd_doctor(a) -> int:
-    from graphsnip.installer import CLIENTS, HOOK_MARK
+    from ctxloop.installer import CLIENTS, HOOK_MARK
 
     p = Project(a.root)
     ok = True
@@ -403,53 +403,53 @@ def cmd_doctor(a) -> int:
         line(True, "tree-sitter available (exact symbol slicing)")
     except Exception:
         line(False, "tree-sitter missing; slicing falls back to heuristics", "pip install graphifyy")
-    exe = shutil.which("graphsnip")
-    line(bool(exe), f"`graphsnip` on PATH ({exe})" if exe else "`graphsnip` not on PATH (configs will use `python -m graphsnip`)", "pipx install graphsnip")
-    line(p.has_graph(), f"graph present ({p.graph_json})" if p.has_graph() else "no graph yet", "graphsnip build")
+    exe = shutil.which("ctxloop")
+    line(bool(exe), f"`ctxloop` on PATH ({exe})" if exe else "`ctxloop` not on PATH (configs will use `python -m ctxloop`)", "pipx install ctxloop")
+    line(p.has_graph(), f"graph present ({p.graph_json})" if p.has_graph() else "no graph yet", "ctxloop build")
     if p.has_graph():
-        line(not p.is_stale(0), "graph is up to date" if not p.is_stale(0) else "graph is older than some source files", "graphsnip build (the server also refreshes itself)")
+        line(not p.is_stale(0), "graph is up to date" if not p.is_stale(0) else "graph is older than some source files", "ctxloop build (the server also refreshes itself)")
         s = p.graph_stats()
         line(s["symbols"] > 0, f"{s['symbols']:,} code symbols indexed")
     mcp_claude = (p.root / ".mcp.json")
     st = p.root / ".claude" / "settings.json"
     found = {
-        "claude": mcp_claude.exists() and "graphsnip" in mcp_claude.read_text(encoding="utf-8", errors="ignore"),
-        "copilot": (p.root / ".vscode" / "mcp.json").exists() and "graphsnip" in (p.root / ".vscode" / "mcp.json").read_text(encoding="utf-8", errors="ignore"),
-        "codex": (p.root / ".codex" / "config.toml").exists() and "graphsnip" in (p.root / ".codex" / "config.toml").read_text(encoding="utf-8", errors="ignore"),
+        "claude": mcp_claude.exists() and "ctxloop" in mcp_claude.read_text(encoding="utf-8", errors="ignore"),
+        "copilot": (p.root / ".vscode" / "mcp.json").exists() and "ctxloop" in (p.root / ".vscode" / "mcp.json").read_text(encoding="utf-8", errors="ignore"),
+        "codex": (p.root / ".codex" / "config.toml").exists() and "ctxloop" in (p.root / ".codex" / "config.toml").read_text(encoding="utf-8", errors="ignore"),
     }
-    from graphsnip import semantic as _sem
+    from ctxloop import semantic as _sem
 
     st_ = _sem.status(p) if p.has_graph() else {"present": False}
     if st_["present"]:
         pend = st_.get("pending")
         line(not pend, f"semantic index: {st_['count']:,} symbols, {st_['model']}" + (f", {pend:,} to re-embed" if pend else ""),
-             "graphsnip embed")
+             "ctxloop embed")
     else:
         try:
             import fastembed  # noqa: F401
-            print("· semantic search: extra installed, no index yet (graphsnip embed)")
+            print("· semantic search: extra installed, no index yet (ctxloop embed)")
         except Exception:
-            print("· semantic search: optional, not enabled (pip install 'graphsnip[semantic]' then graphsnip embed)")
+            print("· semantic search: optional, not enabled (pip install 'ctxloop[semantic]' then ctxloop embed)")
     for c in CLIENTS:
-        print(f"{'✓' if found[c] else '·'} {c}: {'MCP server registered' if found[c] else 'not installed here (graphsnip install --clients ' + c + ')'}")
+        print(f"{'✓' if found[c] else '·'} {c}: {'MCP server registered' if found[c] else 'not installed here (ctxloop install --clients ' + c + ')'}")
     for label, f, key in (("claude", mcp_claude, "mcpServers"), ("copilot", p.root / ".vscode" / "mcp.json", "servers")):
         try:
-            ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("graphsnip")
+            ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("ctxloop")
         except Exception:
             ent = None
         if ent:
             c = str(ent.get("command", ""))
             if not os.path.isabs(c):
                 print(f"! {label}: server command is the bare `{c}`; apps started from the Dock/Start menu may not find it. "
-                      f"Re-run `graphsnip install` (without --portable) to write the full path.")
+                      f"Re-run `ctxloop install` (without --portable) to write the full path.")
             elif not os.path.exists(c):
-                print(f"! {label}: server command {c} does not exist; re-run `graphsnip install`.")
+                print(f"! {label}: server command {c} does not exist; re-run `ctxloop install`.")
     if not getattr(a, "no_probe", False):
-        from graphsnip.probe import probe_mcp
+        from ctxloop.probe import probe_mcp
 
         for label, f, key in (("claude", mcp_claude, "mcpServers"), ("copilot", p.root / ".vscode" / "mcp.json", "servers")):
             try:
-                ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("graphsnip")
+                ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("ctxloop")
             except Exception:
                 ent = None
             if not ent:
@@ -461,15 +461,15 @@ def cmd_doctor(a) -> int:
                 line(False, f"{label}: the MCP server does NOT work: {r['error']}", "fix the command in the config, then reload the app")
                 if r["stderr"]:
                     print("    server said: " + r["stderr"].replace("\n", "\n    "))
-        print("  If every server above starts but the assistant still has no graphsnip tools, the app has not started or trusted it:")
-        print("  Claude Code: run /mcp and approve it. VS Code: Command Palette > 'MCP: List Servers' > start/trust graphsnip, then 'Configure Tools'.")
+        print("  If every server above starts but the assistant still has no ctxloop tools, the app has not started or trusted it:")
+        print("  Claude Code: run /mcp and approve it. VS Code: Command Palette > 'MCP: List Servers' > start/trust ctxloop, then 'Configure Tools'.")
     hook_on = st.exists() and HOOK_MARK in st.read_text(encoding="utf-8", errors="ignore")
     print(f"{'✓' if hook_on else '·'} claude hook: {'installed' if hook_on else 'not installed'}  (mode: {p.config()['mode']})")
     print("\nAll good." if ok else "\nSome checks failed; see arrows above.")
     return 0 if ok else 1
 
 
-def main(argv=None, *, prog="graphsnip") -> int:
+def main(argv=None, *, prog="ctxloop") -> int:
     common = _common()
     ap = argparse.ArgumentParser(prog=prog, description="Token-saving layer on top of Graphify.")
     ap.add_argument("--version", action="version", version=f"{prog} {__version__}")
@@ -483,9 +483,9 @@ def main(argv=None, *, prog="graphsnip") -> int:
     sp = add("init", cmd_init, "build graph + install integrations + benchmark + dashboard")
     sp.add_argument("--clients", default="all", help="claude,copilot,codex or all (default: all)")
     sp.add_argument("--dry-run", action="store_true")
-    sp.add_argument("--allow-tools", action="store_true", help="Claude Code: pre-approve the read-only graphsnip tools")
+    sp.add_argument("--allow-tools", action="store_true", help="Claude Code: pre-approve the read-only ctxloop tools")
     sp.add_argument("--strict", action="store_true", help="hooks deny redirectable calls instead of nudging")
-    sp.add_argument("--portable", action="store_true", help="write bare `graphsnip` into configs (safe to commit) instead of this machine's path")
+    sp.add_argument("--portable", action="store_true", help="write bare `ctxloop` into configs (safe to commit) instead of this machine's path")
     sp.add_argument("--codex-scope", choices=["project", "user"], default="project")
     sp.add_argument("--no-build", action="store_true")
     sp.add_argument("--no-bench", action="store_true")
@@ -493,7 +493,7 @@ def main(argv=None, *, prog="graphsnip") -> int:
     sp = add("build", cmd_build, "build or refresh the Graphify graph (code only, no LLM)")
     sp.add_argument("--force", action="store_true")
     sp = add("eval", cmd_eval, "compare keyword-only and hybrid retrieval on your own questions (needs the semantic index)")
-    sp.add_argument("--tasks", default=None, help="tasks.json with question + expect (default: .graphsnip/tasks.json)")
+    sp.add_argument("--tasks", default=None, help="tasks.json with question + expect (default: .ctxloop/tasks.json)")
     sp = add("embed", cmd_embed, "build or refresh the optional semantic index (only changed symbols are re-embedded)")
     sp.add_argument("--force", action="store_true", help="re-embed everything")
     sp.add_argument("--status", action="store_true", help="show the index state and exit")
@@ -536,8 +536,8 @@ def main(argv=None, *, prog="graphsnip") -> int:
     sp = add("report", cmd_report, "write the HTML dashboard")
     sp.add_argument("--open", action="store_true")
     sp.add_argument("--bundle", metavar="DIR", help="write a self-contained folder (dashboard + graph.html) for sharing")
-    sp = add("ab", cmd_ab, "MEASURED A/B: same questions with and without graphsnip in headless Claude Code (real tokens and cost)")
-    sp.add_argument("--tasks", help="tasks JSON (default .graphsnip/tasks.json)")
+    sp = add("ab", cmd_ab, "MEASURED A/B: same questions with and without ctxloop in headless Claude Code (real tokens and cost)")
+    sp.add_argument("--tasks", help="tasks JSON (default .ctxloop/tasks.json)")
     sp.add_argument("--repeats", type=int, default=2, help="runs per task per arm (default 2; more = less noise)")
     sp.add_argument("--limit", type=int, help="only the first N tasks")
     sp.add_argument("--model", help="same model for both arms (default: your Claude Code default)")
@@ -547,8 +547,8 @@ def main(argv=None, *, prog="graphsnip") -> int:
     sp.add_argument("--keep", action="store_true", help="keep the temporary repo copies")
     sp.add_argument("--dry-run", action="store_true")
     sp.add_argument("--yes", action="store_true", help="confirm that this spends real usage")
-    sp = add("bench", cmd_bench, "offline benchmark: grep+read vs Graphify vs graphsnip")
-    sp.add_argument("--tasks", help="tasks JSON (default .graphsnip/tasks.json, auto-generated)")
+    sp = add("bench", cmd_bench, "offline benchmark: grep+read vs Graphify vs ctxloop")
+    sp.add_argument("--tasks", help="tasks JSON (default .ctxloop/tasks.json, auto-generated)")
     sp.add_argument("--init-tasks", action="store_true", help="(re)write starter tasks")
     sp.add_argument("--json", action="store_true")
     sp = add("demo", cmd_demo, "one command for a live demo: graph + benchmark + dashboard")

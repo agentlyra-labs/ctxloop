@@ -18,8 +18,8 @@ jobs:
       - run: npm install -g https://github.com/naubadnithinkumar/memory-engine/archive/befb5607a7109d8bcc8160a1947878de09a3d807.tar.gz
       - run: python -m pytest -q
         env:
-          GRAPHSNIP_TEST_MEMORY_ENGINE: '1'
-      - run: ctxloop --version && graphsnip --version && python -m ctxloop --version
+          CTXLOOP_TEST_MEMORY_ENGINE: '1'
+      - run: ctxloop --version && python -m ctxloop --version
       - run: python -m build
       - run: python -m twine check dist/*
       - uses: actions/upload-artifact@v4

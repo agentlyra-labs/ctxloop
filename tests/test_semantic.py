@@ -4,9 +4,9 @@ import pytest
 
 pytest.importorskip("numpy")
 
-from graphsnip import semantic
-from graphsnip.engine import Engine
-from graphsnip.project import Project
+from ctxloop import semantic
+from ctxloop.engine import Engine
+from ctxloop.project import Project
 
 ALIASES = {"mailbox": "email", "legitimate": "validate", "genuine": "validate", "inbox": "email"}
 
@@ -14,9 +14,9 @@ ALIASES = {"mailbox": "email", "legitimate": "validate", "genuine": "validate", 
 @pytest.fixture()
 def proj(repo, tmp_path, monkeypatch):
     dst = tmp_path / "copy"
-    shutil.copytree(repo, dst, ignore=shutil.ignore_patterns("graphify-out", ".graphsnip"))
+    shutil.copytree(repo, dst, ignore=shutil.ignore_patterns("graphify-out", ".ctxloop"))
     Project(dst).build()  # a fresh graph rooted here: Graphify's update state is keyed by path
-    monkeypatch.setenv("GRAPHSNIP_EMBEDDER", "hash")
+    monkeypatch.setenv("CTXLOOP_EMBEDDER", "hash")
     semantic._EMBEDDERS.clear()
     semantic._EMBEDDERS["hash"] = semantic.HashEmbedder(aliases=ALIASES)
     return Project(dst)
@@ -107,7 +107,7 @@ def test_fusion_prefers_items_both_lists_agree_on():
 def test_eval_reports_gain_and_does_not_touch_savings(proj, tmp_path):
     import json
 
-    from graphsnip import retrieval
+    from ctxloop import retrieval
 
     semantic.refresh(proj)
     tasks = tmp_path / "t.json"
@@ -118,16 +118,16 @@ def test_eval_reports_gain_and_does_not_touch_savings(proj, tmp_path):
     t = res["totals"]
     assert t["n"] == 2 and t["gained"] == 1 and t["lost"] == 0 and t["hybrid_hits"] == 2 and t["keyword_hits"] == 1
     assert "MISSED" in retrieval.format_table(res)
-    from graphsnip import ledger
+    from ctxloop import ledger
 
-    recs = ledger.Ledger(proj.gs_dir).read()
+    recs = ledger.Ledger(proj.ctxloop_dir).read()
     assert recs and all(r.get("source") == "bench" for r in recs)  # eval calls stay out of the savings totals
 
 
 def test_dashboard_shows_retrieval_card(proj, tmp_path):
     import json
 
-    from graphsnip import dashboard, retrieval
+    from ctxloop import dashboard, retrieval
 
     semantic.refresh(proj)
     tasks = tmp_path / "t.json"

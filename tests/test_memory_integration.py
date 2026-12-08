@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
-from graphsnip.ledger import Ledger, summarize, summarize_memory
-from graphsnip.mcp_server import handle
+from ctxloop.ledger import Ledger, summarize, summarize_memory
+from ctxloop.mcp_server import handle
 
 
 def test_memory_ledger_is_separate_from_savings(tmp_path):
@@ -23,7 +23,7 @@ def test_memory_ledger_is_separate_from_savings(tmp_path):
 def test_mcp_memory_disabled(tmp_path):
     engine = SimpleNamespace(p=SimpleNamespace(root=tmp_path, config=lambda: {}))
     response = handle(engine, {"id": 1, "method": "tools/call",
-                              "params": {"name": "gs_memory_stats"}})
+                              "params": {"name": "ctxloop_memory_stats"}})
     assert response["result"]["isError"] is True
     assert "disabled" in response["result"]["content"][0]["text"]
 
@@ -31,5 +31,5 @@ def test_mcp_memory_disabled(tmp_path):
 def test_mcp_does_not_expose_review_operations():
     response = handle(None, {"id": 1, "method": "tools/list"})
     names = {tool["name"] for tool in response["result"]["tools"]}
-    assert {"gs_memory_record", "gs_memory_search", "gs_skill_propose"} <= names
-    assert not {"gs_memory_verify", "gs_skill_approve", "gs_skill_decide"} & names
+    assert {"ctxloop_memory_record", "ctxloop_memory_search", "ctxloop_skill_propose"} <= names
+    assert not {"ctxloop_memory_verify", "ctxloop_skill_approve", "ctxloop_skill_decide"} & names
