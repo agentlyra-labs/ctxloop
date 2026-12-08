@@ -573,6 +573,25 @@ def _memory_library(project, cfg, include_details):
         return "<p>Memory inventory unavailable.</p>", "<p>Skill inventory unavailable.</p>"
 
 
+def _learning_qualification(project, include_details):
+    if not include_details:
+        return "<p>Private assessments omitted from bundle.</p>"
+    if not (project.root / ".memory-engine" / "memory" / "memory.db").is_file():
+        return "<p>No local assessments yet.</p>"
+    from ctxloop.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+    try:
+        rows = MemoryClient(project.root).request("assessments", limit=100)
+        accepted = sum(r.get("decision") == "accepted" for r in rows)
+        body = '<div class="grid4">' + _kpi("Recent assessments", n(len(rows))) + _kpi("Accepted", n(accepted)) + _kpi("Rejected", n(len(rows)-accepted)) + '</div>'
+        body += '<p class="sub">Latest 100 assessments. Acceptance creates a candidate, not a verified memory.</p>'
+        body += '<table><thead><tr><th>Time</th><th>Decision</th><th>Reason</th><th>Memory ID</th></tr></thead><tbody>'
+        for r in rows:
+            body += '<tr>' + ''.join('<td>' + e(str(r.get(k) or "—")) + '</td>' for k in ("created_at", "decision", "reason", "memory_id")) + '</tr>'
+        return body + '</tbody></table>'
+    except (MemoryUnavailable, MemoryRequestError, TypeError, ValueError, AttributeError):
+        return "<p>Qualification history unavailable. Upgrade the local Memory Engine.</p>"
+
+
 def _memory_evaluation(project):
     path = project.ctxloop_dir / "memory-eval.jsonl"
     if not path.is_file():
@@ -635,7 +654,7 @@ APP_JS = """<script>
 (function(){
  const nav=document.querySelector('.nav'), main=document.querySelector('.views');
  if(!nav||!main)return;
- const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],skills:['skills'],'memory-trace':['memory-trace'],benchmark:['benchmark'],evaluations:['evaluations','ab']};
+ const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],'qualification':['qualification'],skills:['skills'],'memory-trace':['memory-trace'],benchmark:['benchmark'],evaluations:['evaluations','ab']};
  const links=Array.from(nav.querySelectorAll('a'));
  function show(){
   const hash=location.hash.slice(1)||'top';
@@ -807,6 +826,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     sections.append(memory_card)
     sections.append('<section class="card" id="memory-trace"><h2>Retrieval Trace</h2>' + _memory_trace(recs, include_details) + '</section>')
     sections.append('<section class="card" id="memory-explorer"><h2>Memory Explorer</h2><p class="sub">Read-only local snapshot. Regenerate the report to refresh. Do not share private reports.</p>' + inventory + '</section>')
+    sections.append('<section class="card" id="qualification"><h2>Learning Qualification</h2>' + _learning_qualification(project, include_details) + '</section>')
     sections.append('<section class="card" id="skills"><h2>Skills Library</h2>' + skills + '</section>')
     sections.append('<section class="card" id="evaluations"><h2>Memory effectiveness evaluation</h2>' + _memory_evaluation(project) + '</section>')
 
@@ -826,7 +846,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<title>CtxLoop · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
             f'<header><div class="brand"><div class="logo" aria-hidden="true">&gt;_</div><div><h1>CtxLoop <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
-            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#benchmark"><span class="nav-icon" aria-hidden="true">▤</span>Benchmark</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#qualification">Learning Qualification</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#benchmark"><span class="nav-icon" aria-hidden="true">▤</span>Benchmark</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>ctxloop is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; ctxloop adds symbol-level retrieval, '
             f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
