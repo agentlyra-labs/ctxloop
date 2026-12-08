@@ -555,7 +555,7 @@ def _memory_library(project, cfg, include_details):
         proposals = client.request("proposals")
         eligible = {p["id"] for p in client.request("approvedSkills", context=cfg.get("context", "project"))}
         def detail(title, record):
-            return '<details><summary>' + e(title) + '</summary><pre class="record">' + e(json.dumps(record, ensure_ascii=False, indent=2)) + '</pre></details>'
+            return '<details data-status="' + e(str(record.get("status", "")), quote=True) + '"><summary>' + e(title) + '</summary><pre class="record">' + e(json.dumps(record, ensure_ascii=False, indent=2)) + '</pre></details>'
         counts = '<div class="grid4">' + ''.join(_kpi(k.title(), n(stats.get(k, 0))) for k in ("candidate", "verified", "archived")) + '</div>'
         memory = counts + '<p class="sub">Latest 100 records at most; historical data is untrusted.</p>' + ''.join(detail(str(r.get("title", "")) + " · " + str(r.get("status", "")), r) for r in records)
         skills = '<div class="grid4">' + _kpi("Listed proposals", n(len(proposals))) + _kpi("Eligible in current context", n(len(eligible))) + '</div>'
@@ -617,7 +617,7 @@ APP_JS = """<script>
 (function(){
  const nav=document.querySelector('.nav'), main=document.querySelector('.views');
  if(!nav||!main)return;
- const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],skills:['skills'],evaluations:['evaluations','ab','benchmark']};
+ const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],skills:['skills'],evaluations:['evaluations','ab','benchmark']};
  const links=Array.from(nav.querySelectorAll('a'));
  function show(){
   const hash=location.hash.slice(1)||'top';
@@ -627,13 +627,17 @@ APP_JS = """<script>
   window.scrollTo(0,0);
  }
  window.addEventListener('hashchange',show);show();
- ['memory','skills'].forEach(id=>{
+ ['memory-explorer','skills'].forEach(id=>{
   const panel=document.getElementById(id);if(!panel)return;
   const records=Array.from(panel.querySelectorAll('details')).filter(d=>d.querySelector('.record'));
   if(!records.length)return;
-  const input=document.createElement('input');input.type='search';input.placeholder='Search '+(id==='memory'?'memories':'skills');input.setAttribute('aria-label',input.placeholder);input.className='record-search';
-  records[0].before(input);
-  input.addEventListener('input',()=>{const q=input.value.toLowerCase();records.forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(q);});});
+  const input=document.createElement('input');input.type='search';input.placeholder='Search '+(id==='memory-explorer'?'memories':'skills');input.setAttribute('aria-label',input.placeholder);input.className='record-search';
+  const filter=document.createElement('select');filter.setAttribute('aria-label','Filter by status');
+  ['','candidate','verified','archived','pending','approved','rejected'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v||'All statuses';filter.append(o);});
+  const count=document.createElement('p');count.className='sub';count.setAttribute('aria-live','polite');
+  records[0].before(input,filter,count);
+  function apply(){const q=input.value.toLowerCase();let visible=0;records.forEach(d=>{d.hidden=!d.textContent.toLowerCase().includes(q)||(filter.value!==''&&d.dataset.status!==filter.value);if(!d.hidden)visible++;});count.textContent=visible+' of '+records.length+' records';}
+  input.addEventListener('input',apply);filter.addEventListener('change',apply);apply();
  });
 })();
 </script>"""
@@ -656,7 +660,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         + _kpi("Approved skill inclusions", n(mem["skills_included"]), f'{mem["packs_with_skills"]} packs')
         + _kpi("Context overhead", n(mem["tokens"]), "Additional estimated tokens")
         + '</div><p class="sub">'
-        + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p>' + _memory_curve(recs) + inventory + '</section>'
+        + f'Unavailable: {mem["unavailable"]} · Rejected: {mem["rejected"]}</p>' + _memory_curve(recs) + '</section>'
     )
     bench_s = _ledger.summarize(recs, price, sources={"bench"})
     bench = None
@@ -785,6 +789,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         sections.insert(3, rc)
     sections.append(graph_card)
     sections.append(memory_card)
+    sections.append('<section class="card" id="memory-explorer"><h2>Memory Explorer</h2><p class="sub">Read-only local snapshot. Regenerate the report to refresh. Do not share private reports.</p>' + inventory + '</section>')
     sections.append('<section class="card" id="skills"><h2>Skills Library</h2>' + skills + '</section>')
     sections.append('<section class="card" id="evaluations"><h2>Memory effectiveness evaluation</h2>' + _memory_evaluation(project) + '</section>')
 
@@ -804,7 +809,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<title>CtxLoop · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
             f'<header><div class="brand"><div class="logo" aria-hidden="true">&gt;_</div><div><h1>CtxLoop <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
-            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>graphsnip is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; graphsnip adds symbol-level retrieval, '
             f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
