@@ -13,6 +13,7 @@ from ctxloop import __version__
 from ctxloop import ledger as _ledger
 from ctxloop.engine import Engine, Result
 from ctxloop.project import GraphError, Project
+from ctxloop.terminal import message
 
 
 def _common() -> argparse.ArgumentParser:
@@ -33,23 +34,23 @@ def _emit(r: Result, quiet: bool = False) -> int:
 def cmd_build(a) -> int:
     p = Project(a.root)
     if not p.try_lock():
-        print("Another ctxloop refresh is running; waiting for it to finish...")
+        message("Another ctxloop refresh is running; waiting for it to finish...")
         p.wait_unlocked(900.0)
         if p.has_graph() and not a.force:
             s = p.graph_stats()
-            print(f"Graph is up to date: {s['nodes']:,} nodes, {s['edges']:,} edges, {s['symbols']:,} code symbols.")
+            message(f"Graph is up to date: {s['nodes']:,} nodes, {s['edges']:,} edges, {s['symbols']:,} code symbols.")
             return 0
         if not p.try_lock():
-            print("Could not take the refresh lock; try again.")
+            message("Could not take the refresh lock; try again.")
             return 1
     try:
         s = p.build(force=a.force)
     finally:
         p.unlock()
-    print(f"Graph ready ({s['mode']}, {s['seconds']}s): {s['nodes']:,} nodes, {s['edges']:,} edges, "
+    message(f"Graph ready ({s['mode']}, {s['seconds']}s): {s['nodes']:,} nodes, {s['edges']:,} edges, "
           f"{s['communities']:,} communities, {s['symbols']:,} code symbols.")
-    print(f"  map:    {p.graph_html}")
-    print(f"  report: {p.report_md}")
+    message(f"  map:    {p.graph_html}")
+    message(f"  report: {p.report_md}")
     return 0
 
 
@@ -60,13 +61,13 @@ def cmd_embed(a) -> int:
     if a.status:
         st = semantic.status(p)
         if not st["present"]:
-            print("No semantic index yet. Build one with `ctxloop embed` (needs: pip install 'ctxloop[semantic]').")
+            message("No semantic index yet. Build one with `ctxloop embed` (needs: pip install 'ctxloop[semantic]').")
             return 0
         pend = "unknown" if st["pending"] is None else f"{st['pending']:,}"
-        print(f"Semantic index: {st['count']:,} symbols, model {st['model']} ({st['dim']} dims), {pend} symbols waiting to be re-embedded.")
+        message(f"Semantic index: {st['count']:,} symbols, model {st['model']} ({st['dim']} dims), {pend} symbols waiting to be re-embedded.")
         return 0
     if not p.try_lock():
-        print("Another ctxloop refresh is running; waiting for it to finish...")
+        message("Another ctxloop refresh is running; waiting for it to finish...")
         p.wait_unlocked(900.0)
     else:
         p.unlock()
@@ -74,19 +75,19 @@ def cmd_embed(a) -> int:
     try:
         emb = semantic.get_embedder(p)
     except semantic.SemanticUnavailable as e:
-        print(str(e))
+        message(str(e))
         return 1
 
     def prog(done, total):
         if total:
-            print(f"\r  embedding {done:,}/{total:,}", end="", flush=True)
+            message(f"\r  embedding {done:,}/{total:,}", end="", flush=True)
 
     r = semantic.refresh(p, emb, force=a.force, progress=prog)
     if r["embedded"]:
-        print()
-    print(f"Semantic index ready: {r['total']:,} symbols ({r['embedded']:,} embedded, {r['reused']:,} reused, "
+        message()
+    message(f"Semantic index ready: {r['total']:,} symbols ({r['embedded']:,} embedded, {r['reused']:,} reused, "
           f"{r['removed']:,} removed) with {r['model']} in {r['seconds']}s.")
-    print(f"  stored in {semantic.sem_dir(p)} (derived data; safe to delete)")
+    message(f"  stored in {semantic.sem_dir(p)} (derived data; safe to delete)")
     return 0
 
 
@@ -96,30 +97,30 @@ def cmd_eval(a) -> int:
     try:
         res = retrieval.run_eval(a.root, a.tasks)
     except semantic.SemanticUnavailable as e:
-        print(str(e))
+        message(str(e))
         return 1
     print(retrieval.format_table(res))
-    print("  saved: .ctxloop/retrieval.json (the dashboard shows it)")
+    message("  saved: .ctxloop/retrieval.json (the dashboard shows it)")
     return 0
 
 
 def cmd_status(a) -> int:
     p = Project(a.root)
     if not p.has_graph():
-        print("No graph yet. Run `ctxloop build` or `ctxloop init`.")
+        message("No graph yet. Run `ctxloop build` or `ctxloop init`.")
         return 1
     s = p.graph_stats()
-    print(f"Project: {p.root}")
-    print(f"Graph:   {s['nodes']:,} nodes · {s['edges']:,} edges · {s['communities']:,} communities · {s['symbols']:,} code symbols")
+    message(f"Project: {p.root}")
+    message(f"Graph:   {s['nodes']:,} nodes · {s['edges']:,} edges · {s['communities']:,} communities · {s['symbols']:,} code symbols")
     ch = p.changes()
     if ch and (ch["added"] or ch["modified"] or ch["deleted"]):
-        print(f"Stale:   yes, {len(ch['modified'])} modified, {len(ch['added'])} added, {len(ch['deleted'])} deleted "
+        message(f"Stale:   yes, {len(ch['modified'])} modified, {len(ch['added'])} added, {len(ch['deleted'])} deleted "
               f"(run `ctxloop build`; the server refreshes automatically)")
     else:
-        print(f"Stale:   {'yes, run `ctxloop build` (the server refreshes automatically)' if p.is_stale(0) else 'no'}")
+        message(f"Stale:   {'yes, run `ctxloop build` (the server refreshes automatically)' if p.is_stale(0) else 'no'}")
     if p.refreshing():
-        print("Refresh: running now")
-    print(f"Mode:    {p.config()['mode']}")
+        message("Refresh: running now")
+    message(f"Mode:    {p.config()['mode']}")
     return 0
 
 
@@ -153,12 +154,12 @@ def cmd_stats(a) -> int:
         return 0
     for title, src in (("Live usage (agents + CLI + shell)", {"agent", "cli", "shell"}), ("Benchmark", {"bench"})):
         s = _ledger.summarize(recs, price, src)
-        print(f"\n{title}")
+        message(f"\n{title}", "heading")
         if not s["calls"]:
             print("  nothing recorded yet")
             continue
         print(f"  {s['calls']} calls · {s['returned']:,} tokens returned vs {s['baseline']:,} baseline")
-        print(f"  saved {s['saved']:,} tokens ({s['pct']}%, {s['ratio']}x) ≈ ${s['usd_saved']} at ${price:g}/M input tokens")
+        message(f"  estimated context tokens avoided: {s['saved']:,} ({s['pct']}%, {s['ratio']}x)", "info")
         for tool, t in sorted(s["by_tool"].items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])):
             print(f"    {tool:<8} {t['calls']:>4} calls  {t['returned']:>9,} vs {t['baseline']:>10,}")
         if s["hooks"]:
@@ -214,13 +215,13 @@ def cmd_usage(a) -> int:
     p = Project(a.root)
     u = usage.scan(p.root, router.config(p), since=None if a.all else a.since)
     if not u:
-        print(f"No Claude Code transcripts found for this project ({usage.transcripts_dir(p.root)}).")
+        message(f"No Claude Code transcripts found for this project ({usage.transcripts_dir(p.root)}).")
         return 1
-    print(f"Measured model mix from Claude Code transcripts ({u['dir']})")
+    message(f"Measured model mix from Claude Code transcripts ({u['dir']})")
     for name, row in sorted(u["families"].items(), key=lambda kv: -kv[1]["usd"]):
-        print(f"  {name:<7} {row['messages']:>5} replies  in {row['input']:>10,}  out {row['output']:>9,}  cache-read {row['cache_read']:>11,}  ≈ ${row['usd']}")
-    print(f"  window: {u['first']} .. {u['last']}")
-    print(f"  total ≈ ${u['usd_total']} list-price equivalent (not your bill; from routing.prices in .ctxloop/config.json)")
+        message(f"  {name:<7} {row['messages']:>5} replies  in {row['input']:>10,}  out {row['output']:>9,}  cache-read {row['cache_read']:>11,}  ≈ ${row['usd']}")
+    message(f"  window: {u['first']} .. {u['last']}")
+    message(f"  total ≈ ${u['usd_total']} list-price equivalent (not your bill; from routing.prices in .ctxloop/config.json)")
     return 0
 
 
@@ -229,19 +230,19 @@ def cmd_report(a) -> int:
 
     p = Project(a.root)
     if not p.has_graph():
-        print("No graph yet. Run `ctxloop build` first.")
+        message("No graph yet. Run `ctxloop build` first.")
         return 1
     if a.live:
         if a.bundle:
-            print('--live cannot be combined with --bundle', file=sys.stderr)
+            message('--live cannot be combined with --bundle', file=sys.stderr)
             return 2
         from ctxloop.live_dashboard import serve_dashboard
         serve_dashboard(p, open_browser=a.open)
         return 0
     out = write_dashboard(p, bundle=a.bundle)
-    print(f"Dashboard written: {out}")
+    message(f"Dashboard written: {out}")
     if a.bundle:
-        print("The folder is self-contained (dashboard.html + graph.html): zip or share it as is.")
+        message("The folder is self-contained (dashboard.html + graph.html): zip or share it as is.")
     if a.open:
         webbrowser.open(out.as_uri())
     return 0
@@ -290,16 +291,16 @@ def cmd_demo(a) -> int:
 
     p = Project(a.root)
     if not p.has_graph():
-        print("Building the Graphify graph (code only, local, no LLM)…")
+        message("Building the Graphify graph (code only, local, no LLM)…")
         s = p.build()
-        print(f"  {s['nodes']:,} nodes, {s['edges']:,} edges in {s['seconds']}s\n")
+        message(f"  {s['nodes']:,} nodes, {s['edges']:,} edges in {s['seconds']}s\n")
     if not (p.ctxloop_dir / "tasks.json").exists():
         save_default_tasks(p)
-    print("Running benchmark…\n")
+    message("Running benchmark…\n")
     res = run_bench(a.root)
     print(format_table(res))
     out = write_dashboard(p, bundle=a.bundle)
-    print(f"\nDashboard: {out}")
+    message(f"\nDashboard: {out}")
     if a.open:
         webbrowser.open(out.as_uri())
     return 0
@@ -337,12 +338,12 @@ def cmd_install(a) -> int:
     try:
         for ln in install(a.root, _clients(a.clients), dry_run=a.dry_run, allow_tools=a.allow_tools,
                           codex_scope=a.codex_scope, strict=a.strict, portable=a.portable):
-            print(ln)
+            message(ln)
     except (ValueError, RuntimeError) as e:
-        print(f"error: {e}", file=sys.stderr)
+        message(f"error: {e}", file=sys.stderr)
         return 2
     if not a.dry_run:
-        print("\nRestart your agent/IDE so it picks up the MCP server. `ctxloop doctor` checks the setup.")
+        message("\nRestart your agent/IDE so it picks up the MCP server. `ctxloop doctor` checks the setup.")
     return 0
 
 
@@ -350,7 +351,7 @@ def cmd_uninstall(a) -> int:
     from ctxloop.installer import uninstall
 
     for ln in uninstall(a.root, _clients(a.clients), a.codex_scope):
-        print(ln)
+        message(ln)
     return 0
 
 
@@ -361,37 +362,37 @@ def cmd_init(a) -> int:
 
     p = Project(a.root)
     if a.dry_run:
-        print("1/5 [dry-run] skipping graph build")
+        message("1/5 [dry-run] skipping graph build")
     elif not a.no_build:
-        print("1/5 Building the Graphify graph (code only, local, no LLM)…")
+        message("1/5 Building the Graphify graph (code only, local, no LLM)…")
         s = p.build()
-        print(f"    {s['nodes']:,} nodes, {s['edges']:,} edges, {s['communities']:,} communities in {s['seconds']}s")
-    print("2/5 Installing agent integrations…")
+        message(f"    {s['nodes']:,} nodes, {s['edges']:,} edges, {s['communities']:,} communities in {s['seconds']}s")
+    message("2/5 Installing agent integrations…")
     try:
         for ln in install(a.root, _clients(a.clients), dry_run=a.dry_run, allow_tools=a.allow_tools,
                           codex_scope=a.codex_scope, strict=a.strict, portable=a.portable):
-            print("    " + ln)
+            message("    " + ln)
     except (ValueError, RuntimeError) as e:
-        print(f"error: {e}", file=sys.stderr)
+        message(f"error: {e}", file=sys.stderr)
         return 2
     if not a.dry_run and not getattr(a, "no_memory", False):
         from ctxloop.memory_client import initialize_memory, MemoryUnavailable, MemoryRequestError
-        print("3/5 Initializing Memory Engine…")
+        message("3/5 Initializing Memory Engine…")
         try:
-            print("    " + initialize_memory(p))
+            message("    " + initialize_memory(p))
         except (MemoryUnavailable, MemoryRequestError, ValueError, OSError) as exc:
-            print(f"    Warning: {exc}; code retrieval remains available.", file=sys.stderr)
+            message(f"    Warning: {exc}; code retrieval remains available.", file=sys.stderr)
     if a.dry_run or not p.has_graph():
         return 0
     if not a.no_bench:
-        print("4/5 Benchmarking on this repo…")
+        message("4/5 Benchmarking on this repo…")
         save_default_tasks(p) if not (p.ctxloop_dir / "tasks.json").exists() else None
         res = run_bench(a.root)
-        print("\n" + format_table(res) + "\n")
-    print("5/5 Writing the dashboard…")
+        message("\n" + format_table(res) + "\n")
+    message("5/5 Writing the dashboard…")
     out = write_dashboard(p)
-    print(f"    {out}")
-    print("\nDone. Restart your agent/IDE, then ask it a code question. `ctxloop report --open` shows estimated context reduction.")
+    message(f"    {out}")
+    message("\nDone. Restart your agent/IDE, then ask it a code question. `ctxloop report --open` shows estimated context reduction.")
     return 0
 
 
@@ -404,7 +405,7 @@ def cmd_doctor(a) -> int:
     def line(good: bool, msg: str, fix: str = ""):
         nonlocal ok
         ok &= good
-        print(f"{'✓' if good else '✗'} {msg}" + (f"  → {fix}" if (fix and not good) else ""))
+        message(f"{'✓' if good else '✗'} {msg}" + (f"  → {fix}" if (fix and not good) else ""))
 
     line(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]}", "needs Python 3.10+")
     try:
@@ -441,11 +442,11 @@ def cmd_doctor(a) -> int:
     else:
         try:
             import fastembed  # noqa: F401
-            print("· semantic search: extra installed, no index yet (ctxloop embed)")
+            message("· semantic search: extra installed, no index yet (ctxloop embed)")
         except Exception:
-            print("· semantic search: optional, not enabled (pip install 'ctxloop[semantic]' then ctxloop embed)")
+            message("· semantic search: optional, not enabled (pip install 'ctxloop[semantic]' then ctxloop embed)")
     for c in CLIENTS:
-        print(f"{'✓' if found[c] else '·'} {c}: {'MCP server registered' if found[c] else 'not installed here (ctxloop install --clients ' + c + ')'}")
+        message(f"{'✓' if found[c] else '·'} {c}: {'MCP server registered' if found[c] else 'not installed here (ctxloop install --clients ' + c + ')'}")
     for label, f, key in (("claude", mcp_claude, "mcpServers"), ("copilot", p.root / ".vscode" / "mcp.json", "servers")):
         try:
             ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("ctxloop")
@@ -454,10 +455,10 @@ def cmd_doctor(a) -> int:
         if ent:
             c = str(ent.get("command", ""))
             if not os.path.isabs(c):
-                print(f"! {label}: server command is the bare `{c}`; apps started from the Dock/Start menu may not find it. "
+                message(f"! {label}: server command is the bare `{c}`; apps started from the Dock/Start menu may not find it. "
                       f"Re-run `ctxloop install` (without --portable) to write the full path.")
             elif not os.path.exists(c):
-                print(f"! {label}: server command {c} does not exist; re-run `ctxloop install`.")
+                message(f"! {label}: server command {c} does not exist; re-run `ctxloop install`.")
     if not getattr(a, "no_probe", False):
         from ctxloop.probe import probe_mcp
 
@@ -474,12 +475,12 @@ def cmd_doctor(a) -> int:
             else:
                 line(False, f"{label}: the MCP server does NOT work: {r['error']}", "fix the command in the config, then reload the app")
                 if r["stderr"]:
-                    print("    server said: " + r["stderr"].replace("\n", "\n    "))
-        print("  If every server above starts but the assistant still has no ctxloop tools, the app has not started or trusted it:")
-        print("  Claude Code: run /mcp and approve it. VS Code: Command Palette > 'MCP: List Servers' > start/trust ctxloop, then 'Configure Tools'.")
+                    message("    server said: " + r["stderr"].replace("\n", "\n    "))
+        message("  If every server above starts but the assistant still has no ctxloop tools, the app has not started or trusted it:")
+        message("  Claude Code: run /mcp and approve it. VS Code: Command Palette > 'MCP: List Servers' > start/trust ctxloop, then 'Configure Tools'.")
     hook_on = st.exists() and HOOK_MARK in st.read_text(encoding="utf-8", errors="ignore")
-    print(f"{'✓' if hook_on else '·'} claude hook: {'installed' if hook_on else 'not installed'}  (mode: {p.config()['mode']})")
-    print("\nAll good." if ok else "\nSome checks failed; see arrows above.")
+    message(f"{'✓' if hook_on else '·'} claude hook: {'installed' if hook_on else 'not installed'}  (mode: {p.config()['mode']})")
+    message("\nAll good." if ok else "\nSome checks failed; see arrows above.")
     return 0 if ok else 1
 
 
@@ -595,7 +596,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
     try:
         return int(args.fn(args) or 0)
     except GraphError as e:
-        print(f"error: {e}", file=sys.stderr)
+        message(f"error: {e}", file=sys.stderr)
         return 1
     except BrokenPipeError:
         return 0
