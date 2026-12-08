@@ -635,7 +635,7 @@ APP_JS = """<script>
 (function(){
  const nav=document.querySelector('.nav'), main=document.querySelector('.views');
  if(!nav||!main)return;
- const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],skills:['skills'],'memory-trace':['memory-trace'],evaluations:['evaluations','ab','benchmark']};
+ const groups={top:['top','method'],graph:['graph','retrieval'],tokens:['tokens','recent'],routing:['routing'],memory:['memory'],'memory-explorer':['memory-explorer'],skills:['skills'],'memory-trace':['memory-trace'],benchmark:['benchmark'],evaluations:['evaluations','ab']};
  const links=Array.from(nav.querySelectorAll('a'));
  function show(){
   const hash=location.hash.slice(1)||'top';
@@ -794,7 +794,9 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         summary = (f"{bt['tasks']} tasks · {bt['saved_pct']}% fewer tokens than grep + read · {bt['answered']}/{bt['tasks']} retrieval checks passed"
                    if bt else "Benchmark ledger only · no task report available")
         sections.append(_fold("benchmark", "Benchmark (offline, not live usage)",
-                              summary, "".join(bench_parts)))
+                              summary, "".join(bench_parts), open_=True))
+    else:
+        sections.append('<section class="card" id="benchmark"><h2>Repository benchmark</h2><p class="sub">No benchmark report available. Run <code>ctxloop bench</code> then <code>ctxloop report --open</code>.</p></section>')
     sections.insert(1, _routing_card(project, recs, price))  # right after the tokens/by-tool row
     sections.insert(2, _ab_card(project))
     rc = _retrieval_card(project)
@@ -824,7 +826,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             f'<title>CtxLoop · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
             f'<header><div class="brand"><div class="logo" aria-hidden="true">&gt;_</div><div><h1>CtxLoop <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
-            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#benchmark"><span class="nav-icon" aria-hidden="true">▤</span>Benchmark</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
             f'<footer>ctxloop is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; ctxloop adds symbol-level retrieval, '
             f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
