@@ -198,7 +198,7 @@ def _chart_card(head: dict, head_label: str, bench: dict | None) -> str:
     tabs = [("pc", "Per call", _percall(ser),
              f'Each pair is one tool call: grey = what grep + read would have cost, teal = what ctxloop returned (log scale). '
              + (f'<b>Typical call: {med:.0f}× fewer tokens.</b>' if med else "")),
-            ("sv", "Tokens saved", _saved_line(head["timeline"]), "Running total of tokens kept out of the context window.")]
+            ("sv", "Tokens saved", _saved_line(head["timeline"]), "Estimated running difference against the modeled baseline.")]
     if bench:
         t = bench["totals"]
         tabs.append(("ea", "Efficiency vs accuracy", _tradeoff(bench),
@@ -692,27 +692,19 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     stats = project.graph_stats() if project.has_graph() else {}
     top = project.top_symbols(8) if project.has_graph() else []
 
-    # headline: live usage if there is any, else the benchmark
-    if live["calls"]:
-        head, head_label, head_cls = live, "Live usage (agents + CLI)", ""
-    else:
-        head, head_label, head_cls = bench_s, "Benchmark run (no live agent usage recorded yet)", " warn"
-
+    # Never substitute synthetic benchmark results for observed usage.
+    head = live
+    head_label = "Observed usage (agents + CLI)" if live["calls"] else "No live usage recorded yet"
+    head_cls = "" if live["calls"] else " warn"
+    agent = _ledger.summarize(recs, price, sources={"agent"})
+    manual = _ledger.summarize(recs, price, sources={"cli", "shell"})
     kpis = [
-        _kpi("Tokens saved", n(head["saved"]), f"{n(head['returned'])} returned vs {n(head['baseline'])} baseline", accent=True),
-        _kpi("Reduction", f"{head['pct']}%", f"{head['ratio']}× fewer tokens" if head["ratio"] else ""),
+        _kpi("Estimated tokens saved", n(head["saved"]), f"{n(head['returned'])} returned vs {n(head['baseline'])} estimated baseline", accent=bool(head["calls"])),
+        _kpi("Estimated reduction", f"{head['pct']}%" if head["baseline"] else "—", f"{head['ratio']}× fewer tokens" if head["ratio"] else "No comparable baseline"),
         _kpi("Est. input cost saved", f"${head['usd_saved']:.2f}", f"list-price estimate at ${price:g}/M, one-off, input only"),
-        _kpi("Tool calls", n(head["calls"]), f"{head['deduped']} duplicate reads suppressed" if head["deduped"] else "priced individually"),
+        _kpi("Observed tool calls", n(head["calls"]), f"{agent['calls']} agent · {manual['calls']} CLI/shell"),
     ]
     ab = _load_ab(project)
-    if ab:
-        at = ab["totals"]
-        pos = at["cost_saved"] >= 0
-        kpis.append(_kpi("Measured cost saved (A/B)" if pos else "Measured cost INCREASE (A/B)", _signed(abs(at["cost_saved"]), 2),
-                         f"{abs(at['cost_saved_pct'])}% {'less' if pos else 'more'} · real runs, {ab['paired_tasks']} tasks × {ab['repeats']}", accent=pos))
-    if bench:
-        t = bench["totals"]
-        kpis.append(_kpi("Answered correctly", f"{t['answered']}/{t['tasks']}", "benchmark tasks with expected symbol + source"))
 
     chips = []
     if stats:
@@ -724,6 +716,8 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
 
     sections = []
     bench_parts: list[str] = []
+    if bench_s["calls"]:
+        bench_parts.append('<h2>Benchmark estimates — not observed usage</h2><div class="grid4">' + _kpi("Estimated benchmark tokens saved", n(bench_s["saved"])) + _kpi("Benchmark reduction", f"{bench_s[\'pct\']}%") + _kpi("Benchmark tool calls", n(bench_s["calls"])) + "</div>")
 
     # --- approach comparison (benchmark)
     if bench:
@@ -732,7 +726,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
             ("grep + read files", t["naive_tokens"], "b-grep", "no graph"),
             ("Graphify + read files", t["graphify_read_tokens"], "b-gfyread", "map, then read whole files"),
             ("Graphify query alone", t["graphify_tokens"], "b-gfy", "map only, no source code"),
-            ("ctxloop", t["ctxloop_tokens"], "b-cg", f"{t['answered']}/{t['tasks']} answered with code"),
+            ("ctxloop", t["ctxloop_tokens"], "b-cg", f"{t['answered']}/{t['tasks']} retrieval checks passed"),
         ]
         bench_parts.append(
             f'<h2>Same questions, four approaches</h2>'
@@ -751,7 +745,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
         f'<td class="r">{n(v["baseline"])}</td><td class="r">{(100 * (v["baseline"] - v["returned"]) / v["baseline"]) if v["baseline"] else 0:.0f}%</td></tr>'
         for tool, v in sorted(by_tool.items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])))
     sections.append(
-        f'<div id="tokens" class="two" style="grid-template-columns:1.5fr 1fr">{_chart_card(head, head_label, bench)}'
+        f'<div id="tokens" class="two" style="grid-template-columns:1.5fr 1fr">{_chart_card(head, head_label, None)}'
         f'<section class="card"><h2>By tool</h2><div class="sub">where the savings come from</div>'
         f'<table style="margin-top:8px"><thead><tr><th>Tool</th><th class="r">Calls</th><th class="r">Returned</th><th class="r">Baseline</th><th class="r">Saved</th></tr></thead>'
         f'<tbody>{rows or "<tr><td colspan=5 class=muted>No calls recorded yet.</td></tr>"}</tbody></table>'
@@ -766,7 +760,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
                     f'<td class="r">{n(r["graphify_read_tokens"])}</td><td class="r">{n(r["ctxloop_tokens"])}</td><td class="r">{saved}</td>'
                     f'<td class="{"ok" if r["ctxloop_hit"] else "no"}">{"✓" if r["ctxloop_hit"] else "✗"}</td></tr>')
         bench_parts.append(
-            f'<h2 style="margin-top:18px">Benchmark tasks</h2><div class="sub">edit <code>.ctxloop/tasks.json</code> to use your own questions · '
+            f'<h2 style="margin-top:18px">Benchmark retrieval checks</h2><div class="sub">edit <code>.ctxloop/tasks.json</code> to use your own questions · '
             f're-run <code>ctxloop bench</code></div>'
             f'<div style="overflow:auto"><table style="margin-top:8px"><thead><tr><th>Question</th><th>Type</th><th class="r">grep + read</th>'
             f'<th class="r">Graphify + read</th><th class="r">ctxloop</th><th class="r">Saved</th><th>OK</th></tr></thead><tbody>{trs}</tbody></table></div>')
