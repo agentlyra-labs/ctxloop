@@ -13,7 +13,7 @@ from ctxloop import __version__
 from ctxloop import ledger as _ledger
 from ctxloop.engine import Engine, Result
 from ctxloop.project import GraphError, Project
-from ctxloop.terminal import message
+from ctxloop.terminal import message, welcome
 
 
 def _common() -> argparse.ArgumentParser:
@@ -381,6 +381,7 @@ def cmd_init(a) -> int:
     from ctxloop.installer import install
 
     p = Project(a.root)
+    welcome(__version__)
     if a.dry_run:
         message("1/5 [dry-run] skipping graph build")
     elif not a.no_build:
