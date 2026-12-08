@@ -40,7 +40,8 @@
 
 12. [Eight-minute demo](DEMO.md)
 13. [Memory ablation evaluation](memory-evaluation.md)
-14. [Optional semantic evaluation example](semantic-tasks.example.json)
+14. [Visuals and screenshot provenance](visuals.md)
+15. [Optional semantic evaluation example](semantic-tasks.example.json)
 
 ## Guide conventions
 
