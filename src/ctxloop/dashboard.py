@@ -717,7 +717,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     sections = []
     bench_parts: list[str] = []
     if bench_s["calls"]:
-        bench_parts.append('<h2>Benchmark estimates — not observed usage</h2><div class="grid4">' + _kpi("Estimated benchmark tokens saved", n(bench_s["saved"])) + _kpi("Benchmark reduction", f"{bench_s[\'pct\']}%") + _kpi("Benchmark tool calls", n(bench_s["calls"])) + "</div>")
+        bench_parts.append('<h2>Benchmark estimates — not observed usage</h2><div class="grid4">' + _kpi("Estimated benchmark tokens saved", n(bench_s["saved"])) + _kpi("Benchmark reduction", str(bench_s["pct"]) + "%") + _kpi("Benchmark tool calls", n(bench_s["calls"])) + "</div>")
 
     # --- approach comparison (benchmark)
     if bench:
