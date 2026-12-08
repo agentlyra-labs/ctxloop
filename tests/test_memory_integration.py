@@ -21,7 +21,7 @@ def test_memory_ledger_is_separate_from_savings(tmp_path):
 
 
 def test_mcp_memory_disabled(tmp_path):
-    engine = SimpleNamespace(p=SimpleNamespace(root=tmp_path, config=lambda: {}))
+    engine = SimpleNamespace(p=SimpleNamespace(root=tmp_path, ctxloop_dir=tmp_path / '.ctxloop', config=lambda: {}))
     response = handle(engine, {"id": 1, "method": "tools/call",
                               "params": {"name": "ctxloop_memory_stats"}})
     assert response["result"]["isError"] is True
