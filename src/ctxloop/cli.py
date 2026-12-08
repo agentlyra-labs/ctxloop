@@ -361,12 +361,12 @@ def cmd_init(a) -> int:
 
     p = Project(a.root)
     if a.dry_run:
-        print("1/4 [dry-run] skipping graph build")
+        print("1/5 [dry-run] skipping graph build")
     elif not a.no_build:
-        print("1/4 Building the Graphify graph (code only, local, no LLM)…")
+        print("1/5 Building the Graphify graph (code only, local, no LLM)…")
         s = p.build()
         print(f"    {s['nodes']:,} nodes, {s['edges']:,} edges, {s['communities']:,} communities in {s['seconds']}s")
-    print("2/4 Installing agent integrations…")
+    print("2/5 Installing agent integrations…")
     try:
         for ln in install(a.root, _clients(a.clients), dry_run=a.dry_run, allow_tools=a.allow_tools,
                           codex_scope=a.codex_scope, strict=a.strict, portable=a.portable):
@@ -374,17 +374,24 @@ def cmd_init(a) -> int:
     except (ValueError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    if not a.dry_run and not getattr(a, "no_memory", False):
+        from ctxloop.memory_client import initialize_memory, MemoryUnavailable, MemoryRequestError
+        print("3/5 Initializing Memory Engine…")
+        try:
+            print("    " + initialize_memory(p))
+        except (MemoryUnavailable, MemoryRequestError, ValueError, OSError) as exc:
+            print(f"    Warning: {exc}; code retrieval remains available.", file=sys.stderr)
     if a.dry_run or not p.has_graph():
         return 0
     if not a.no_bench:
-        print("3/4 Benchmarking on this repo…")
+        print("4/5 Benchmarking on this repo…")
         save_default_tasks(p) if not (p.ctxloop_dir / "tasks.json").exists() else None
         res = run_bench(a.root)
         print("\n" + format_table(res) + "\n")
-    print("4/4 Writing the dashboard…")
+    print("5/5 Writing the dashboard…")
     out = write_dashboard(p)
     print(f"    {out}")
-    print("\nDone. Restart your agent/IDE, then ask it a code question. `ctxloop report --open` shows the savings.")
+    print("\nDone. Restart your agent/IDE, then ask it a code question. `ctxloop report --open` shows estimated context reduction.")
     return 0
 
 
@@ -496,6 +503,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp.add_argument("--codex-scope", choices=["project", "user"], default="project")
     sp.add_argument("--no-build", action="store_true")
     sp.add_argument("--no-bench", action="store_true")
+    sp.add_argument("--no-memory", action="store_true", help="skip Memory Engine initialization")
 
     sp = add("build", cmd_build, "build or refresh the Graphify graph (code only, no LLM)")
     sp.add_argument("--force", action="store_true")
