@@ -351,7 +351,7 @@ def test_probe_reports_a_working_and_a_broken_server(tmp_path):
     assert set(ok["tools"]) == {
         "ctxloop_pack", "ctxloop_find", "ctxloop_symbol", "ctxloop_impact", "ctxloop_outline",
         "ctxloop_route", "ctxloop_savings", "ctxloop_memory_search", "ctxloop_memory_record",
-        "ctxloop_memory_stats", "ctxloop_skill_propose", "ctxloop_skill_list", "ctxloop_skill_inspect",
+        "ctxloop_context_route", "ctxloop_memory_stats", "ctxloop_skill_propose", "ctxloop_skill_list", "ctxloop_skill_inspect",
     }
     renamed = probe_mcp(sys.executable, ["-m", "ctxloop", "serve", "--root", "."], str(tmp_path))
     assert renamed["ok"] and set(renamed["tools"]) == set(ok["tools"])
@@ -373,7 +373,7 @@ def test_doctor_probes_configured_servers(tmp_path, capsys):
     (tmp_path / ".vscode" / "mcp.json").write_text(json.dumps({"servers": {"ctxloop": {"type": "stdio", "command": "/nope/ctxloop", "args": ["serve"]}}}))
     cli.main(["doctor", "--root", str(tmp_path)])
     out = capsys.readouterr().out
-    assert "claude: the MCP server starts and lists 13 tools" in out
+    assert "claude: the MCP server starts and lists 14 tools" in out
     assert "copilot: the MCP server does NOT work" in out and "command not found" in out
 
 
