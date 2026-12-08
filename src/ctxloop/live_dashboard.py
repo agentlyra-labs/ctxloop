@@ -31,6 +31,9 @@ def serve_dashboard(project, open_browser=False):
             path = urlsplit(self.path).path
             if path == "/graph.html" and project.graph_html.is_file():
                 return self.send(200, project.graph_html.read_bytes(), "text/html; charset=utf-8")
+            if path == "/activity":
+                from ctxloop.activity import recent
+                return self.send(200, json.dumps(recent(project.ctxloop_dir, 100)))
             if path != "/":
                 return self.send(404, "{}")
             html = build_html(project, "graph.html", include_details=True)
@@ -63,6 +66,8 @@ def serve_dashboard(project, open_browser=False):
 CONSOLE = """<script>
 (()=>{
 const panel=document.getElementById('memory-explorer'); if(!panel)return;
+const activity=document.createElement('div');activity.className='card';activity.innerHTML='<h2>Live Activity</h2><pre style="white-space:pre-wrap"></pre>';panel.prepend(activity);
+async function refreshActivity(){try{const r=await fetch('/activity');const rows=await r.json();activity.querySelector('pre').textContent=rows.map(x=>[x.ts,x.category,x.action,x.status,x.reason||''].join(' · ')).join('\\\\n')||'No activity yet';}catch(e){activity.querySelector('pre').textContent='Activity unavailable';}}refreshActivity();setInterval(refreshActivity,2000);
 const wrap=document.createElement('div');wrap.className='card';
 wrap.innerHTML='<h2>Live Memory Console</h2><p>Local engine operations. Evidence is validated by Memory Engine.</p><label>Operation <select id="mem-op"></select></label><label> Parameters (JSON) <textarea id="mem-params" rows="6" style="width:100%"></textarea></label><button id="mem-run">Execute</button> <button id="mem-refresh">Refresh dashboard</button><pre id="mem-result" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
 panel.prepend(wrap);
