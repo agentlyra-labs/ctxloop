@@ -342,6 +342,92 @@ def _gitignore(root: Path, plan: Plan) -> None:
     plan.add(root / ".gitignore", "ignore .ctxloop/ (ledger + dashboard are local)", fn)
 
 
+
+def _migrate_legacy_install(root: Path, chosen: list[str], codex_scope: str) -> list[str]:
+    """Remove only identifiable predecessor-generated IDE integrations.
+
+    Project data is migrated separately by Project; user-authored files are kept.
+    """
+    legacy = "graphsnip"
+    removed = []
+
+    def drop_json_entry(path: Path, group: str) -> None:
+        if not path.is_file():
+            return
+        doc = _load_json(path)
+        entries = doc.get(group)
+        if isinstance(entries, dict) and entries.pop(legacy, None) is not None:
+            _save_json(path, doc)
+            removed.append(f"removed legacy MCP registration in {path.name}")
+
+    def drop_block(path: Path, style: str = "html") -> None:
+        if style == "toml":
+            begin, end = f"# {legacy}:begin", f"# {legacy}:end"
+        else:
+            begin, end = f"<!-- {legacy}:begin -->", f"<!-- {legacy}:end -->"
+        if _remove_block(path, begin, end):
+            removed.append(f"removed legacy guidance from {path.name}")
+
+    def drop_owned(path: Path, signature: str) -> None:
+        if path.is_file() and signature in path.read_text(encoding="utf-8", errors="replace"):
+            path.unlink()
+            removed.append(f"removed legacy generated file {path.name}")
+
+    if "claude" in chosen:
+        drop_json_entry(root / ".mcp.json", "mcpServers")
+        drop_block(root / "CLAUDE.md")
+        settings = root / ".claude" / "settings.json"
+        if settings.is_file():
+            doc = _load_json(settings)
+            changed = False
+            hooks = doc.get("hooks", {})
+            if isinstance(hooks, dict):
+                old_pre = hooks.get("PreToolUse", [])
+                if isinstance(old_pre, list):
+                    new_pre = [
+                        group for group in old_pre
+                        if not (isinstance(group, dict) and any(
+                            isinstance(hook, dict) and f"{legacy} hook" in str(hook.get("command", ""))
+                            for hook in group.get("hooks", []) if isinstance(group.get("hooks"), list)
+                        ))
+                    ]
+                    if len(new_pre) != len(old_pre):
+                        if new_pre:
+                            hooks["PreToolUse"] = new_pre
+                        else:
+                            hooks.pop("PreToolUse", None)
+                        changed = True
+            permissions = doc.get("permissions", {})
+            if isinstance(permissions, dict) and isinstance(permissions.get("allow"), list):
+                old_allow = permissions["allow"]
+                new_allow = [item for item in old_allow if not (isinstance(item, str) and item.startswith(f"mcp__{legacy}"))]
+                if len(new_allow) != len(old_allow):
+                    permissions["allow"] = new_allow
+                    changed = True
+            if changed:
+                _save_json(settings, doc)
+                removed.append("removed legacy Claude hook and tool permissions")
+        for name in (legacy, f"{legacy}-deep"):
+            drop_owned(root / ".claude" / "commands" / f"{name}.md", f"Use the {legacy} code graph")
+        for tier in ("standard", "heavy"):
+            drop_owned(root / ".claude" / "agents" / f"{legacy}-{tier}.md", f"name: {legacy}-{tier}")
+        drop_owned(root / ".claude" / "agents" / f"{legacy}-explorer.md", f"name: {legacy}-explorer")
+
+    if "copilot" in chosen:
+        drop_json_entry(root / ".vscode" / "mcp.json", "servers")
+        drop_block(root / ".github" / "copilot-instructions.md")
+        for name in (legacy, f"{legacy}-deep"):
+            drop_owned(root / ".github" / "prompts" / f"{name}.prompt.md", f"Use the {legacy} code graph")
+
+    if "codex" in chosen:
+        cfg = Path.home() / ".codex" / "config.toml" if codex_scope == "user" else root / ".codex" / "config.toml"
+        drop_block(cfg, "toml")
+        drop_block(root / "AGENTS.md")
+        drop_owned(_codex_prompt_path().with_name(f"{legacy}.md"), f"Use the {legacy} code graph")
+
+    return removed
+
+
 def install(root: str, clients: list[str], dry_run: bool = False, allow_tools: bool = False,
             codex_scope: str = "project", strict: bool = False, portable: bool = False) -> list[str]:
     global _PORTABLE
@@ -353,6 +439,7 @@ def install(root: str, clients: list[str], dry_run: bool = False, allow_tools: b
     unknown = [c for c in clients if c != "all" and c not in CLIENTS]
     if unknown:
         raise ValueError(f"unknown client(s): {', '.join(unknown)} (choose from {', '.join(CLIENTS)} or all)")
+    legacy_actions = _migrate_legacy_install(r, chosen, codex_scope) if not dry_run else []
     if "claude" in chosen:
         _claude(r, plan, allow_tools, strict)
     if "copilot" in chosen:
@@ -360,7 +447,7 @@ def install(root: str, clients: list[str], dry_run: bool = False, allow_tools: b
     if "codex" in chosen:
         _codex(r, plan, codex_scope)
     _gitignore(r, plan)
-    lines = []
+    lines = list(legacy_actions)
     for path, desc, fn in plan.actions:
         try:
             shown = path.relative_to(r)
