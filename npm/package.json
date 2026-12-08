@@ -1,6 +1,6 @@
 {
   "name": "ctxloop",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "description": "CtxLoop context engineering and memory intelligence library.",
   "bin": {
     "ctxloop": "bin/ctxloop.js"
