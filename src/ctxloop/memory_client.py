@@ -30,7 +30,7 @@ class MemoryClient:
 
     def request(self, operation: str, **params: Any) -> Any:
         command = shutil.which(self.executable)
-        if command is None and self.executable == "memory-engine":
+        if self.executable == "memory-engine":
             local = self.root / ".ctxloop" / "memory-runtime" / "node_modules" / ".bin" / ("memory-engine.cmd" if os.name == "nt" else "memory-engine")
             if local.is_file():
                 command = str(local)
@@ -71,7 +71,7 @@ class MemoryClient:
             return []
 
 
-MEMORY_PACKAGE = "https://github.com/naubadnithinkumar/memory-engine/archive/befb5607a7109d8bcc8160a1947878de09a3d807.tar.gz"
+MEMORY_PACKAGE = "https://github.com/naubadnithinkumar/memory-engine/archive/e4bf0a7ad1600498eb5687d9b4e8faece918b605.tar.gz"
 
 
 def initialize_memory(project) -> str:
@@ -88,8 +88,8 @@ def initialize_memory(project) -> str:
         return "Memory disabled by existing project configuration"
     client = MemoryClient(project.root)
     try:
-        client.request("stats")
-    except MemoryUnavailable:
+        client.request("assessments", limit=1)
+    except (MemoryUnavailable, MemoryRequestError):
         npm = shutil.which("npm")
         if not npm:
             raise MemoryUnavailable("Memory setup requires Node.js 22.13+ and npm")
@@ -101,7 +101,7 @@ def initialize_memory(project) -> str:
                            cwd=project.root, check=True, timeout=180)
         except (OSError, subprocess.SubprocessError) as exc:
             raise MemoryUnavailable("Memory dependency installation failed") from exc
-        client.request("stats")
+        client.request("assessments", limit=1)
     cfg["memory"] = {"enabled": True, "context": "project", "skills": True, **memory}
     path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
     return "Memory Engine initialized (local project storage)"
