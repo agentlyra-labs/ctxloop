@@ -1,7 +1,20 @@
-# Example output
+# Examples and current reports
 
-`flask-demo/` is a real run of `ctxloop demo --bundle` on the public Flask repository (pallets/flask):
-a Graphify graph of 2,325 nodes, the benchmark, and the dashboard with Graphify's interactive graph embedded.
+This directory no longer ships a frozen, outdated Flask dashboard export. A generated report should match the installed Ctxloop code and the repository you actually analyzed.
 
-Open `flask-demo/dashboard.html` in a browser. It is a static, self-contained folder (no server, works offline).
-The numbers in it are from the benchmark, not from live agent usage; run `ctxloop init` on your own repo to get yours.
+To create a current example locally:
+
+~~~bash
+cd path/to/an-example-repo
+ctxloop init
+ctxloop bench
+ctxloop report --open
+~~~
+
+To export a reviewed static report for a demo:
+
+~~~bash
+ctxloop report --bundle path/to/export
+~~~
+
+**Review the bundle for sensitive paths, snippets and metadata before sharing.** The offline benchmark estimates retrieval context; it does not measure the coding agent's actual billed tokens. See [the handbook](../docs/README.md) and [metrics methodology](../docs/observability.md).
