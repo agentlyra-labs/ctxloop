@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import shlex
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,7 +28,7 @@ CLIENTS = ("claude", "copilot", "codex")
 GUIDE = f"""{BEGIN}
 ## Code navigation (ctxloop)
 
-This repo is indexed as a code knowledge graph (Graphify). Use the `ctxloop` MCP tools before grep or whole-file reads:
+This repo is indexed as a code knowledge graph (Graphify). For every repository-related request, including vague questions, debugging, planning and implementation, your first repository discovery tool call MUST be `ctxloop_pack` with the user's task. Do not use native search, file listing, grep, or reads before attempting it. This applies to ordinary chat, not just slash commands. If MCP is unavailable, try `ctxloop pack` via the terminal; if that fails, report the fallback and continue normally. Pure conversation and explicit test/build/git operations need no discovery call. Never bypass tool approval or workspace trust. Use the `ctxloop` MCP tools as follows:
 
 1. `ctxloop_pack(task)` first for "how does X work" or before a change. It returns the exact relevant code, ranked and token-budgeted.
 2. `ctxloop_find(question)` to locate things; `ctxloop_outline(path)` before opening a big file.
@@ -36,14 +37,14 @@ This repo is indexed as a code knowledge graph (Graphify). Use the `ctxloop` MCP
 5. Fall back to grep/Read for literal strings, config, docs, or when the graph has no match.
 
 Prefer `Read` with `offset`/`limit` over whole-file reads. If you need long test/build output, run it through `ctxloop run -- <command>` to compress it.
-Interactive map: `graphify-out/graph.html`. Savings dashboard: `.ctxloop/dashboard.html` (`ctxloop report`).
+Interactive map: `graphify-out/graph.html`. Context reduction dashboard: `.ctxloop/dashboard.html` (`ctxloop report`).
 {END}
 """
 
 EXPLORER_AGENT = """---
 name: ctxloop-explorer
 description: Read-only code exploration over the ctxloop knowledge graph. Use for "where is X", "how does Y work", or "what depends on Z" so the main context only receives a short answer.
-tools: mcp__ctxloop__gs_pack, mcp__ctxloop__gs_find, mcp__ctxloop__gs_symbol, mcp__ctxloop__gs_impact, mcp__ctxloop__gs_outline, Read
+tools: mcp__ctxloop__ctxloop_pack, mcp__ctxloop__gs_find, mcp__ctxloop__gs_symbol, mcp__ctxloop__gs_impact, mcp__ctxloop__gs_outline, Read
 model: haiku
 ---
 You explore a codebase through the ctxloop tools and report back briefly.
@@ -163,7 +164,7 @@ def _hook_command() -> str:
     exe = shutil.which("ctxloop")
     if _PORTABLE:
         return "ctxloop hook pretooluse"
-    return f"{exe} hook pretooluse" if exe else f"{sys.executable} -m ctxloop hook pretooluse"
+    return f"{shlex.quote(exe)} hook pretooluse" if exe else f"{shlex.quote(sys.executable)} -m ctxloop hook pretooluse"
 
 
 # ---------------------------------------------------------------- text helpers
@@ -259,6 +260,9 @@ def _claude(root: Path, plan: Plan, allow_tools: bool, strict: bool) -> None:
         pre = d.setdefault("hooks", {}).setdefault("PreToolUse", [])
         pre[:] = [g for g in pre if not any(HOOK_MARK in (h.get("command", "")) for h in g.get("hooks", []))]
         pre.append({"matcher": "Read|Grep|Bash", "hooks": [{"type": "command", "command": _hook_command()}]})
+        submit = d["hooks"].setdefault("UserPromptSubmit", [])
+        submit[:] = [g for g in submit if not any(HOOK_MARK in h.get("command", "") for h in g.get("hooks", []))]
+        submit.append({"hooks": [{"type": "command", "command": _hook_command()}]})
         if allow_tools:
             allow = d.setdefault("permissions", {}).setdefault("allow", [])
             if f"mcp__{SERVER}" not in allow:
@@ -493,6 +497,15 @@ def uninstall(root: str, clients: list[str], codex_scope: str = "project") -> li
                 if not d["hooks"]:
                     d.pop("hooks")
                 out.append("removed PreToolUse hook from .claude/settings.json")
+            submit = d.get("hooks", {}).get("UserPromptSubmit", [])
+            remaining = [g for g in submit if not any(HOOK_MARK in h.get("command", "") for h in g.get("hooks", []))]
+            if len(remaining) != len(submit):
+                if remaining:
+                    d["hooks"]["UserPromptSubmit"] = remaining
+                else:
+                    d["hooks"].pop("UserPromptSubmit", None)
+                if not d["hooks"]:
+                    d.pop("hooks")
             al = d.get("permissions", {}).get("allow", [])
             if f"mcp__{SERVER}" in al:
                 al.remove(f"mcp__{SERVER}")
