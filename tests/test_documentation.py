@@ -20,6 +20,8 @@ def test_documentation_references_exist():
 
 def test_no_legacy_branding_or_demo_screenshots():
     for doc in DOCUMENTS:
+        if doc.name == "migration.md":  # the migration guide must name the old identifiers
+            continue
         text = doc.read_text(encoding="utf-8").lower()
         assert "graphsnip" not in text and "ctxloop" not in text, str(doc)
         assert "codegraf" not in text, str(doc)

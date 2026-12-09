@@ -165,7 +165,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-Tests that need the standalone Memory Engine are skipped unless `LYRACTX_TEST_MEMORY_ENGINE=1`. Upgrading from Ctxloop or GraphSnip: see [docs/migration.md](docs/migration.md).
+Tests that need the standalone Memory Engine are skipped unless `LYRACTX_TEST_MEMORY_ENGINE=1`. Upgrading from the product's former names: see [docs/migration.md](docs/migration.md).
 
 ## License and acknowledgements
 
