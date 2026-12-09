@@ -1,37 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 620" role="img" aria-labelledby="title desc">
 <title id="title">LyraCtx report navigation map</title><desc id="desc">Illustrative arrangement of the current LyraCtx dashboard sections; no fabricated metrics or screenshots.</desc>
-<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1710"/><stop offset="1" stop-color="#090f0d"/></linearGradient></defs>
-<rect width="1180" height="620" rx="18" fill="url(#bg)"/><rect x="12" y="12" width="1156" height="596" rx="13" stroke="#244331" fill="none"/>
-<rect x="30" y="32" width="220" height="540" rx="10" fill="#101e17" stroke="#2c4c37"/>
-<text x="50" y="65" font-family="monospace" font-size="12" fill="#8eaf99" letter-spacing="2">NAVIGATION</text>
-<rect x="43" y="83" width="193" height="36" rx="6" fill="#193c27"/><text x="55" y="106" fill="#81efa0" font-family="monospace" font-size="14" font-weight="bold">Overview</text>
-<g fill="#a8bdae" font-family="monospace" font-size="13">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0e0a18"/><stop offset="1" stop-color="#0b090f"/></linearGradient></defs>
+<rect width="1180" height="620" rx="18" fill="url(#bg)"/><rect x="12" y="12" width="1156" height="596" rx="13" stroke="#2d2245" fill="none"/>
+<rect x="30" y="32" width="220" height="540" rx="10" fill="#140f1f" stroke="#352a4e"/>
+<text x="50" y="65" font-family="monospace" font-size="12" fill="#978cb1" letter-spacing="2">NAVIGATION</text>
+<rect x="43" y="83" width="193" height="36" rx="6" fill="#23173e"/><text x="55" y="106" fill="#a07bf4" font-family="monospace" font-size="14" font-weight="bold">Overview</text>
+<g fill="#aea7be" font-family="monospace" font-size="13">
 <text x="56" y="147">Knowledge Graph</text><text x="56" y="179">Token Analytics</text><text x="56" y="211">Model Routing</text>
 <text x="56" y="243">Project Intelligence</text><text x="56" y="275">Memory Explorer</text><text x="56" y="307">Learning Qualification</text>
 <text x="56" y="339">Skills Library</text><text x="56" y="371">Retrieval Trace</text><text x="56" y="403">Benchmark</text><text x="56" y="435">Evaluations</text>
 </g>
-<g font-family="monospace"><text x="282" y="72" font-size="30" fill="#e7f3e9" font-weight="bold">LyraCtx</text>
-<rect x="430" y="43" width="205" height="32" rx="5" fill="#163523" stroke="#2c7245"/><text x="446" y="64" font-size="13" fill="#86e9a7">Observed calls (by source)</text>
-<text x="284" y="104" font-size="13" fill="#8fb09a">Repository-specific report • available sections</text>
+<g font-family="monospace"><text x="282" y="72" font-size="30" fill="#eae6f4" font-weight="bold">LyraCtx</text>
+<rect x="430" y="43" width="205" height="32" rx="5" fill="#1f1437" stroke="#402876"/><text x="446" y="64" font-size="13" fill="#a281ee">Observed calls (by source)</text>
+<text x="284" y="104" font-size="13" fill="#988db2">Repository-specific report • available sections</text>
 </g>
-<line x1="274" x2="1142" y1="122" y2="122" stroke="#244431"/>
+<line x1="274" x2="1142" y1="122" y2="122" stroke="#2d2246"/>
 <g font-family="monospace">
-<rect x="280" y="142" width="270" height="135" rx="8" fill="#13271b" stroke="#275739"/>
-<text x="297" y="169" font-size="12" fill="#a9cab1" letter-spacing="1.1">ESTIMATED CONTEXT</text><text x="297" y="209" font-size="30" fill="#85e7a0">Computed per repo</text><text x="297" y="249" font-size="12" fill="#aac1af">Not a provider token bill</text>
-<rect x="568" y="142" width="270" height="135" rx="8" fill="#14201a" stroke="#2b4736"/>
-<text x="584" y="169" font-size="12" fill="#a9cab1" letter-spacing="1.1">OBSERVED TOOL CALLS</text><text x="584" y="209" font-size="30" fill="#e0f0e4">From local ledger</text><text x="584" y="249" font-size="12" fill="#aac1af">Agent / CLI / shell sources</text>
-<rect x="856" y="142" width="286" height="135" rx="8" fill="#14201a" stroke="#2b4736"/>
-<text x="872" y="169" font-size="12" fill="#a9cab1" letter-spacing="1.1">MEASURED LLM COST</text><text x="872" y="209" font-size="30" fill="#f2be74">Separate A/B</text><text x="872" y="249" font-size="12" fill="#aac1af">Never inferred from retrieval</text>
-<rect x="280" y="295" width="418" height="236" rx="8" fill="#101f18" stroke="#2d4937"/>
-<text x="301" y="325" font-size="17" font-weight="bold" fill="#e6f1e7">Knowledge and project context</text>
-<rect x="302" y="350" width="367" height="36" rx="6" fill="#183024"/><text x="317" y="373" font-size="13" fill="#94e7af">Graph, symbols and dependencies</text>
-<rect x="302" y="399" width="367" height="36" rx="6" fill="#183024"/><text x="317" y="422" font-size="13" fill="#94e7af">Documentation paths and categories</text>
-<rect x="302" y="448" width="367" height="36" rx="6" fill="#183024"/><text x="317" y="471" font-size="13" fill="#94e7af">Verified memory and approved skills</text>
-<rect x="716" y="295" width="426" height="236" rx="8" fill="#101f18" stroke="#2d4937"/>
-<text x="737" y="325" font-size="17" font-weight="bold" fill="#e6f1e7">Audit and decisions</text>
-<rect x="738" y="350" width="377" height="36" rx="6" fill="#183024"/><text x="753" y="373" font-size="13" fill="#94e7af">Learning accepted / skipped + reason</text>
-<rect x="738" y="399" width="377" height="36" rx="6" fill="#183024"/><text x="753" y="422" font-size="13" fill="#94e7af">Retrieval and activity traces</text>
-<rect x="738" y="448" width="377" height="36" rx="6" fill="#183024"/><text x="753" y="471" font-size="13" fill="#94e7af">Offline benchmark / evaluation</text>
+<rect x="280" y="142" width="270" height="135" rx="8" fill="#191228" stroke="#342559"/>
+<text x="297" y="169" font-size="12" fill="#b2a7cc" letter-spacing="1.1">ESTIMATED CONTEXT</text><text x="297" y="209" font-size="30" fill="#a080ec">Computed per repo</text><text x="297" y="249" font-size="12" fill="#b0a9c2">Not a provider token bill</text>
+<rect x="568" y="142" width="270" height="135" rx="8" fill="#171321" stroke="#332a48"/>
+<text x="584" y="169" font-size="12" fill="#b2a7cc" letter-spacing="1.1">OBSERVED TOOL CALLS</text><text x="584" y="209" font-size="30" fill="#e4dff1">From local ledger</text><text x="584" y="249" font-size="12" fill="#b0a9c2">Agent / CLI / shell sources</text>
+<rect x="856" y="142" width="286" height="135" rx="8" fill="#171321" stroke="#332a48"/>
+<text x="872" y="169" font-size="12" fill="#b2a7cc" letter-spacing="1.1">MEASURED LLM COST</text><text x="872" y="209" font-size="30" fill="#f2be74">Separate A/B</text><text x="872" y="249" font-size="12" fill="#b0a9c2">Never inferred from retrieval</text>
+<rect x="280" y="295" width="418" height="236" rx="8" fill="#140f20" stroke="#352c4a"/>
+<text x="301" y="325" font-size="17" font-weight="bold" fill="#e9e5f2">Knowledge and project context</text>
+<rect x="302" y="350" width="367" height="36" rx="6" fill="#1f1731"/><text x="317" y="373" font-size="13" fill="#ab90eb">Graph, symbols and dependencies</text>
+<rect x="302" y="399" width="367" height="36" rx="6" fill="#1f1731"/><text x="317" y="422" font-size="13" fill="#ab90eb">Documentation paths and categories</text>
+<rect x="302" y="448" width="367" height="36" rx="6" fill="#1f1731"/><text x="317" y="471" font-size="13" fill="#ab90eb">Verified memory and approved skills</text>
+<rect x="716" y="295" width="426" height="236" rx="8" fill="#140f20" stroke="#352c4a"/>
+<text x="737" y="325" font-size="17" font-weight="bold" fill="#e9e5f2">Audit and decisions</text>
+<rect x="738" y="350" width="377" height="36" rx="6" fill="#1f1731"/><text x="753" y="373" font-size="13" fill="#ab90eb">Learning accepted / skipped + reason</text>
+<rect x="738" y="399" width="377" height="36" rx="6" fill="#1f1731"/><text x="753" y="422" font-size="13" fill="#ab90eb">Retrieval and activity traces</text>
+<rect x="738" y="448" width="377" height="36" rx="6" fill="#1f1731"/><text x="753" y="471" font-size="13" fill="#ab90eb">Offline benchmark / evaluation</text>
 </g>
-<text x="283" y="566" fill="#84a992" font-family="monospace" font-size="12">VISUAL GUIDE ONLY  •  Run lyractx report --live --open for your real report.</text>
+<text x="283" y="566" fill="#8e82ab" font-family="monospace" font-size="12">VISUAL GUIDE ONLY  •  Run lyractx report --live --open for your real report.</text>
 </svg>

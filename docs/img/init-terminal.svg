@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 500" role="img" aria-labelledby="title desc">
 <title id="title">LyraCtx init terminal guide</title><desc id="desc">Illustrative terminal display showing the five initialization stages, not a recorded run.</desc>
-<rect width="1050" height="500" rx="16" fill="#050a07"/><rect x="15" y="15" width="1020" height="470" rx="12" fill="#0c130e" stroke="#2e7b43"/>
-<rect x="15" y="15" width="1020" height="46" rx="12" fill="#17251b"/>
-<path d="M15 49H1035" stroke="#2e7b43"/><circle cx="46" cy="38" r="6" fill="#f3a575"/><circle cx="68" cy="38" r="6" fill="#eabe64"/><circle cx="90" cy="38" r="6" fill="#6dd98d"/>
-<text x="524" y="43" fill="#a8c6af" text-anchor="middle" font-family="monospace" font-size="14">lyractx init — illustrative sequence</text>
+<rect width="1050" height="500" rx="16" fill="#06050a"/><rect x="15" y="15" width="1020" height="470" rx="12" fill="#0e0c13" stroke="#442a7f"/>
+<rect x="15" y="15" width="1020" height="46" rx="12" fill="#1b1626"/>
+<path d="M15 49H1035" stroke="#442a7f"/><circle cx="46" cy="38" r="6" fill="#f3a575"/><circle cx="68" cy="38" r="6" fill="#eabe64"/><circle cx="90" cy="38" r="6" fill="#8b68de"/>
+<text x="524" y="43" fill="#b0a7c7" text-anchor="middle" font-family="monospace" font-size="14">lyractx init — illustrative sequence</text>
 <g font-family="monospace">
-<text x="54" y="104" font-size="20" font-weight="bold" fill="#80efa4">&gt;_ Ctxl</text><text x="168" y="104" font-size="20" font-weight="bold" fill="#ffbf5a">∞</text><text x="193" y="104" font-size="20" font-weight="bold" fill="#80efa4">p</text>
-<text x="252" y="104" font-size="17" fill="#d6ead9">$ lyractx init</text>
-<path d="M54 129H994" stroke="#274c32"/>
-<text x="54" y="165" font-size="16" fill="#56d7df">1/5</text><text x="115" y="165" font-size="16" fill="#d2e8d6">Build the code graph (Graphify)</text>
-<text x="54" y="211" font-size="16" fill="#56d7df">2/5</text><text x="115" y="211" font-size="16" fill="#d2e8d6">Install agent integrations and project guidance</text>
-<text x="54" y="257" font-size="16" fill="#56d7df">3/5</text><text x="115" y="257" font-size="16" fill="#d2e8d6">Initialize local Memory Engine (optional)</text>
-<text x="54" y="303" font-size="16" fill="#56d7df">4/5</text><text x="115" y="303" font-size="16" fill="#d2e8d6">Run the offline retrieval benchmark</text>
-<text x="54" y="349" font-size="16" fill="#56d7df">5/5</text><text x="115" y="349" font-size="16" fill="#d2e8d6">Write the dashboard report</text>
-<path d="M54 375H994" stroke="#274c32"/>
-<text x="54" y="415" font-size="15" fill="#81e6a0">Then run: lyractx doctor</text>
-<text x="54" y="449" font-size="13" fill="#86a78d">Guide illustration. Local output, warnings and counts depend on your repository.</text>
+<text x="54" y="104" font-size="20" font-weight="bold" fill="#9f7af5">&gt;_ Ctxl</text><text x="168" y="104" font-size="20" font-weight="bold" fill="#ffbf5a">∞</text><text x="193" y="104" font-size="20" font-weight="bold" fill="#9f7af5">p</text>
+<text x="252" y="104" font-size="17" fill="#dcd5eb">$ lyractx init</text>
+<path d="M54 129H994" stroke="#31254e"/>
+<text x="54" y="165" font-size="16" fill="#4fb6e6">1/5</text><text x="115" y="165" font-size="16" fill="#d8d1e9">Build the code graph (Graphify)</text>
+<text x="54" y="211" font-size="16" fill="#4fb6e6">2/5</text><text x="115" y="211" font-size="16" fill="#d8d1e9">Install agent integrations and project guidance</text>
+<text x="54" y="257" font-size="16" fill="#4fb6e6">3/5</text><text x="115" y="257" font-size="16" fill="#d8d1e9">Initialize local Memory Engine (optional)</text>
+<text x="54" y="303" font-size="16" fill="#4fb6e6">4/5</text><text x="115" y="303" font-size="16" fill="#d8d1e9">Run the offline retrieval benchmark</text>
+<text x="54" y="349" font-size="16" fill="#4fb6e6">5/5</text><text x="115" y="349" font-size="16" fill="#d8d1e9">Write the dashboard report</text>
+<path d="M54 375H994" stroke="#31254e"/>
+<text x="54" y="415" font-size="15" fill="#9d7ceb">Then run: lyractx doctor</text>
+<text x="54" y="449" font-size="13" fill="#8f84a9">Guide illustration. Local output, warnings and counts depend on your repository.</text>
 </g>
 </svg>

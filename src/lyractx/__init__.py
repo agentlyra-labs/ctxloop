@@ -1,4 +1,4 @@
-"""lyractx: a token-saving layer on top of Graphify."""
+"""lyractx: LLM optimization engine built on Graphify."""
 
 __version__ = "0.3.12"
 

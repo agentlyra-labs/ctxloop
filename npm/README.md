@@ -1,12 +1,14 @@
 # LyraCtx — npm launcher
 
-**Context that builds. Knowledge that stays.**
+**Less context. More intelligence.**
 
-LyraCtx gives Claude Code, GitHub Copilot and Codex access to graph-backed, targeted source context, project documentation references and optional evidence-backed learning.
+LyraCtx is an LLM optimization engine: knowledge graph repository intelligence, context and token optimization, model routing and decision intelligence for Claude Code, GitHub Copilot and Codex, with optional Memory Engine integration.
 
 > The npm package is a **launcher** for a matching Python `lyractx` release—not a standalone JavaScript implementation. It tries `uvx`, then `pipx`, then an already-installed matching Python package.
 
 ## Install
+
+> **Pending release.** LyraCtx is not published to npm or PyPI yet; the commands below work only after publication. For local installation see the [README](https://github.com/agentlyra-labs/lyractx#installation).
 
 ~~~bash
 npm install -g lyractx

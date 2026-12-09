@@ -1,7 +1,7 @@
 {
   "name": "lyractx",
   "version": "0.3.12",
-  "description": "LyraCtx context engineering and memory intelligence library.",
+  "description": "LyraCtx: LLM optimization engine. Less context. More intelligence.",
   "bin": {
     "lyractx": "bin/lyractx.js"
   },
@@ -18,6 +18,8 @@
     "url": "git+https://github.com/agentlyra-labs/lyractx.git"
   },
   "keywords": [
+    "lyractx",
+    "llm-optimization",
     "graphify",
     "claude-code",
     "copilot",

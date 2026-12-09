@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lyractx"
 version = "0.3.12"
-description = "Token-saving layer on top of Graphify: symbol-level code slicing, context packs, a savings ledger with an honest baseline, hooks and MCP for Claude Code, Copilot and Codex."
+description = "LyraCtx: an LLM optimization engine. Knowledge graph repository intelligence, context and token optimization, model routing and decision intelligence for AI coding agents, built on Graphify."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
-keywords = ["graphify", "knowledge-graph", "tokens", "claude-code", "copilot", "codex", "mcp", "tree-sitter"]
+keywords = ["lyractx", "llm-optimization", "graphify", "knowledge-graph", "tokens", "claude-code", "copilot", "codex", "mcp", "tree-sitter"]
 dependencies = [
     "graphifyy>=0.9",
 ]

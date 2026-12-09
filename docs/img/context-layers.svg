@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 500" role="img" aria-labelledby="title desc">
 <title id="title">LyraCtx's distinct knowledge layers</title><desc id="desc">Architecture illustration showing code graph, project docs, memory and approved skills as distinct sources with trust checkpoints before agents.</desc>
-<rect width="1160" height="500" rx="18" fill="#08120c"/><rect x="12" y="12" width="1136" height="476" rx="12" fill="none" stroke="#285b3c"/>
-<g font-family="monospace"><text x="38" y="60" fill="#e4f2e7" font-size="25" font-weight="bold">Which knowledge does the agent need?</text><text x="38" y="85" fill="#88aa92" font-size="14">Four sources, four different meanings. Load only what is relevant.</text></g>
+<rect width="1160" height="500" rx="18" fill="#0b0712"/><rect x="12" y="12" width="1136" height="476" rx="12" fill="none" stroke="#36255e"/>
+<g font-family="monospace"><text x="38" y="60" fill="#e8e3f3" font-size="25" font-weight="bold">Which knowledge does the agent need?</text><text x="38" y="85" fill="#9286ac" font-size="14">Four sources, four different meanings. Load only what is relevant.</text></g>
 <g font-family="monospace" font-size="14">
-<rect x="38" y="128" width="250" height="166" rx="10" fill="#15281c" stroke="#467b52"/>
-<text x="57" y="162" fill="#83e7a0" font-size="18" font-weight="bold">Code graph</text><text x="57" y="193" fill="#dcebe0">What exists now?</text><text x="57" y="224" fill="#91b09a">Graphify → symbols</text><text x="57" y="248" fill="#91b09a">and dependencies</text>
-<rect x="313" y="128" width="250" height="166" rx="10" fill="#15281c" stroke="#467b52"/>
-<text x="331" y="162" fill="#83e7a0" font-size="18" font-weight="bold">Project docs</text><text x="331" y="193" fill="#dcebe0">What is intended?</text><text x="331" y="224" fill="#91b09a">Paths and categories</text><text x="331" y="248" fill="#91b09a">loaded on demand</text>
-<rect x="588" y="128" width="250" height="166" rx="10" fill="#15281c" stroke="#467b52"/>
-<text x="607" y="162" fill="#83e7a0" font-size="18" font-weight="bold">Verified memory</text><text x="607" y="193" fill="#dcebe0">What did we learn?</text><text x="607" y="224" fill="#91b09a">Candidate → review</text><text x="607" y="248" fill="#91b09a">→ verified</text>
-<rect x="863" y="128" width="258" height="166" rx="10" fill="#15281c" stroke="#467b52"/>
-<text x="881" y="162" fill="#f5bf68" font-size="18" font-weight="bold">Approved skills</text><text x="881" y="193" fill="#dcebe0">How to repeat safely?</text><text x="881" y="224" fill="#91b09a">Corroboration +</text><text x="881" y="248" fill="#91b09a">independent approval</text>
-<path d="M163 295V339 M438 295V339 M713 295V339 M990 295V339 M163 339H990 M575 339V375" fill="none" stroke="#4dbb72" stroke-width="2"/>
-<path d="M569 367L575 378L581 367" fill="none" stroke="#4dbb72" stroke-width="2"/>
-<rect x="326" y="378" width="498" height="68" rx="9" fill="#19412a" stroke="#6ceb8e"/>
-<text x="575" y="404" text-anchor="middle" fill="#e8f7eb" font-weight="bold" font-size="18">LyraCtx → bounded, evidence-aware context</text>
-<text x="575" y="427" text-anchor="middle" fill="#a9cdb1" font-size="13">Current code first • verified status matters • agent remains responsible</text>
+<rect x="38" y="128" width="250" height="166" rx="10" fill="#1a1429" stroke="#55437e"/>
+<text x="57" y="162" fill="#9f7eec" font-size="18" font-weight="bold">Code graph</text><text x="57" y="193" fill="#e0dbec">What exists now?</text><text x="57" y="224" fill="#9a8fb2">Graphify → symbols</text><text x="57" y="248" fill="#9a8fb2">and dependencies</text>
+<rect x="313" y="128" width="250" height="166" rx="10" fill="#1a1429" stroke="#55437e"/>
+<text x="331" y="162" fill="#9f7eec" font-size="18" font-weight="bold">Project docs</text><text x="331" y="193" fill="#e0dbec">What is intended?</text><text x="331" y="224" fill="#9a8fb2">Paths and categories</text><text x="331" y="248" fill="#9a8fb2">loaded on demand</text>
+<rect x="588" y="128" width="250" height="166" rx="10" fill="#1a1429" stroke="#55437e"/>
+<text x="607" y="162" fill="#9f7eec" font-size="18" font-weight="bold">Verified memory</text><text x="607" y="193" fill="#e0dbec">What did we learn?</text><text x="607" y="224" fill="#9a8fb2">Candidate → review</text><text x="607" y="248" fill="#9a8fb2">→ verified</text>
+<rect x="863" y="128" width="258" height="166" rx="10" fill="#1a1429" stroke="#55437e"/>
+<text x="881" y="162" fill="#f5bf68" font-size="18" font-weight="bold">Approved skills</text><text x="881" y="193" fill="#e0dbec">How to repeat safely?</text><text x="881" y="224" fill="#9a8fb2">Corroboration +</text><text x="881" y="248" fill="#9a8fb2">independent approval</text>
+<path d="M163 295V339 M438 295V339 M713 295V339 M990 295V339 M163 339H990 M575 339V375" fill="none" stroke="#6c47c0" stroke-width="2"/>
+<path d="M569 367L575 378L581 367" fill="none" stroke="#6c47c0" stroke-width="2"/>
+<rect x="326" y="378" width="498" height="68" rx="9" fill="#241743" stroke="#9066f1"/>
+<text x="575" y="404" text-anchor="middle" fill="#ece7f8" font-weight="bold" font-size="18">LyraCtx → bounded, evidence-aware context</text>
+<text x="575" y="427" text-anchor="middle" fill="#b3a7cf" font-size="13">Current code first • verified status matters • agent remains responsible</text>
 </g></svg>
