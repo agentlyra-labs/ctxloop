@@ -29,4 +29,4 @@ def test_no_legacy_branding_or_demo_screenshots():
 
 def test_readme_shows_banner_centered_at_900px():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert re.match(r'<p align="center">\s*<img src="assets/lyractx-banner\.png" alt="[^"]{20,}" width="900">\s*</p>', readme)
+    assert re.match(r'<p align="center">\s*<img src="(?:https://raw\.githubusercontent\.com/agentlyra-labs/lyractx/main/)?assets/lyractx-banner\.png" alt="[^"]{20,}" width="900">\s*</p>', readme)

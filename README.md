@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/lyractx-banner.png" alt="LyraCtx banner: lyractx wordmark in dark navy and violet with a converging-lines logo. Context optimization engine. Less context. More intelligence." width="900">
+  <img src="https://raw.githubusercontent.com/agentlyra-labs/lyractx/main/assets/lyractx-banner.png" alt="LyraCtx banner: lyractx wordmark in dark navy and violet with a converging-lines logo. Context optimization engine. Less context. More intelligence." width="900">
 </p>
 
 # LyraCtx
