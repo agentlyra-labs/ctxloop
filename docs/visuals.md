@@ -14,7 +14,7 @@ Screenshots from early releases displayed obsolete product names, old layouts, a
 | [`img/report-map.svg`](img/report-map.svg) | Dashboard navigation and metric meanings | Illustrative UI map |
 | [`img/context-layers.svg`](img/context-layers.svg) | Code, documentation, memory and approved skill responsibilities | Architecture diagram |
 
-These visuals are **not captured screenshots** and contain no claimed benchmark results. The repository's `assets/lyractx-banner.svg` is the current, correctly branded LyraCtx logo—not a screenshot.
+These visuals are **not captured screenshots** and contain no claimed benchmark results. The repository's `assets/lyractx-banner.png` is the current, correctly branded LyraCtx logo—not a screenshot.
 
 ## How to make a genuine, release-specific screenshot
 

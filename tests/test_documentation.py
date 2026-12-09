@@ -24,4 +24,9 @@ def test_no_legacy_branding_or_demo_screenshots():
         assert "codegraf" not in text, str(doc)
     assert not list((ROOT / "docs/img").glob("*.png"))
     assert not (ROOT / "docs/explorer.html").exists()
-    assert (ROOT / "assets/lyractx-banner.svg").is_file()  # brand artwork, not an obsolete screenshot
+    assert (ROOT / "assets/lyractx-banner.png").is_file()  # brand artwork, not an obsolete screenshot
+
+
+def test_readme_shows_banner_centered_at_900px():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert re.match(r'<p align="center">\s*<img src="assets/lyractx-banner\.png" alt="[^"]{20,}" width="900">\s*</p>', readme)
