@@ -13,7 +13,7 @@ from lyractx import __version__
 from lyractx import ledger as _ledger
 from lyractx.engine import Engine, Result
 from lyractx.project import GraphError, Project
-from lyractx.terminal import message, welcome
+from lyractx.terminal import kv, message, section, welcome
 
 
 def _common() -> argparse.ArgumentParser:
@@ -161,16 +161,20 @@ def cmd_stats(a) -> int:
         return 0
     for title, src in (("Live usage (agents + CLI + shell)", {"agent", "cli", "shell"}), ("Benchmark", {"bench"})):
         s = _ledger.summarize(recs, price, src)
-        message(f"\n{title}", "heading")
+        print()
+        section(title)
         if not s["calls"]:
-            print("  nothing recorded yet")
+            kv("status", "nothing recorded yet", role="muted")
             continue
-        print(f"  {s['calls']} calls · {s['returned']:,} tokens returned vs {s['baseline']:,} baseline")
-        message(f"  estimated context tokens avoided: {s['saved']:,} ({s['pct']}%, {s['ratio']}x)", "info")
-        for tool, t in sorted(s["by_tool"].items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])):
-            print(f"    {tool:<8} {t['calls']:>4} calls  {t['returned']:>9,} vs {t['baseline']:>10,}")
+        kv("calls", f"{s['calls']:,}")
+        kv("baseline tokens", f"{s['baseline']:,}")
+        kv("delivered tokens", f"{s['returned']:,}")
+        kv("tokens saved (est.)", f"{s['saved']:,}", role="success")
+        kv("reduction", f"{s['pct']}%  ({s['ratio']}x)", role="success")
+        for tool, t in sorted(s["by_tool"].items(), key=lambda kv_: -(kv_[1]["baseline"] - kv_[1]["returned"])):
+            print(f"   {tool:<8} {t['calls']:>4} calls  {t['returned']:>9,} vs {t['baseline']:>10,}")
         if s["hooks"]:
-            print("  hooks: " + ", ".join(f"{k} ×{v}" for k, v in s["hooks"].items()))
+            kv("hooks", ", ".join(f"{k} ×{v}" for k, v in s["hooks"].items()))
     from lyractx import router
 
     rs = router.summarize(recs, router.config(p))
@@ -532,7 +536,7 @@ def cmd_doctor(a) -> int:
 
 def main(argv=None, *, prog="lyractx") -> int:
     common = _common()
-    ap = argparse.ArgumentParser(prog=prog, description="Token-saving layer on top of Graphify.")
+    ap = argparse.ArgumentParser(prog=prog, description="LyraCtx, an LLM optimization engine. Less context. More intelligence.")
     ap.add_argument("--version", action="version", version=f"{prog} {__version__}")
     sub = ap.add_subparsers(dest="cmd")
 
