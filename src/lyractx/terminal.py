@@ -7,6 +7,7 @@ for NO_COLOR, TERM=dumb, CI and non-TTY streams; terminals without truecolor get
 """
 import os
 import re
+import shutil
 import sys
 
 # role -> (dark-terminal RGB, light-terminal RGB, basic ANSI code)
@@ -18,6 +19,7 @@ PALETTE = {
     "warning": ((0xFB, 0xBF, 0x24), (0xB4, 0x53, 0x09), "33"),
     "error": ((0xF8, 0x71, 0x71), (0xB9, 0x1C, 0x1C), "31"),
     "muted": ((0x94, 0xA3, 0xB8), (0x47, 0x55, 0x69), "2"),
+    "copper": ((0xD9, 0x8B, 0x5F), (0xA3, 0x51, 0x2A), "33"),  # LyraMemo accent
 }
 COLORS = {role: spec[2] for role, spec in PALETTE.items()}  # basic ANSI fallbacks
 RULE_WIDTH = 36
@@ -84,11 +86,76 @@ def kv(label, value, *, role=None, width=18, stream=None):
     print(f" {paint(f'{label:<{width}}', 'muted', stream)}{shown}", file=stream)
 
 
+# Wordmarks in the classic "standard" lettering, embedded so no font library is needed. Every row is
+# padded to the same width; columns before _SPLIT are "lyra" (terminal foreground colour) and the
+# rest is the product accent (LyraCtx violet, LyraMemo copper).
+_LYRACTX_ART = (
+    ' _                      _        ',
+    '| |_   _ _ __ __ _  ___| |___  __',
+    "| | | | | '__/ _` |/ __| __\\ \\/ /",
+    '| | |_| | | | (_| | (__| |_ >  < ',
+    '|_|\\__, |_|  \\__,_|\\___|\\__/_/\\_\\',
+    '   |___/                         ',
+)
+_LYRAMEMO_ART = (
+    ' _                                                ',
+    '| |_   _ _ __ __ _ _ __ ___   ___ _ __ ___   ___  ',
+    "| | | | | '__/ _` | '_ ` _ \\ / _ \\ '_ ` _ \\ / _ \\ ",
+    '| | |_| | | | (_| | | | | | |  __/ | | | | | (_) |',
+    '|_|\\__, |_|  \\__,_|_| |_| |_|\\___|_| |_| |_|\\___/ ',
+    '   |___/                                          ',
+)
+_SPLIT = 19
+_LYRACTX_WIDTH = 33
+_LYRAMEMO_WIDTH = 50
+
+
+def _can_draw(stream, width_needed: int) -> bool:
+    if not getattr(stream, "isatty", lambda: False)() or os.environ.get("CI") or os.environ.get("TERM") == "dumb":
+        return False
+    if shutil.get_terminal_size((80, 24)).columns < width_needed:
+        return False
+    try:
+        "|_\\/`".encode(getattr(stream, "encoding", None) or "utf-8")
+    except (UnicodeError, LookupError):
+        return False
+    return True
+
+
+def _draw(art, width, accent, stream):
+    print(file=stream)
+    for row in art:
+        print("  " + row[:_SPLIT] + paint(row[_SPLIT:].rstrip(), accent, stream), file=stream)
+    print(file=stream)
+
+
 def welcome(version, stream=None):
-    """Render the LyraCtx banner only on interactive terminals."""
+    """LyraCtx banner: "lyra" in the terminal's colour and "ctx" in violet, then product line and tagline.
+
+    Printed only on interactive terminals; never in CI or pipes. Narrow terminals get one line.
+    """
     stream = sys.stdout if stream is None else stream
     if not getattr(stream, "isatty", lambda: False)() or os.environ.get("CI"):
+        return
+    if _can_draw(stream, _LYRACTX_WIDTH + 4):
+        _draw(_LYRACTX_ART, _LYRACTX_WIDTH, "accent", stream)
+        print("  " + paint("LLM OPTIMIZATION ENGINE", "info", stream) + "  " + paint("v" + version, "muted", stream), file=stream)
+        print("  " + paint(TAGLINE, "muted", stream) + "\n", file=stream)
         return
     print("lyra" + paint("ctx", "accent", stream) + "  " + paint("v" + version, "muted", stream), file=stream)
     print(paint("LLM OPTIMIZATION ENGINE", "info", stream), file=stream)
     print(paint(TAGLINE, "muted", stream) + "\n", file=stream)
+
+
+def memo_welcome(stream=None):
+    """LyraMemo banner ("memo" in copper), shown when LyraCtx initializes LyraMemo."""
+    stream = sys.stdout if stream is None else stream
+    if not getattr(stream, "isatty", lambda: False)() or os.environ.get("CI"):
+        return
+    if _can_draw(stream, _LYRAMEMO_WIDTH + 4):
+        _draw(_LYRAMEMO_ART, _LYRAMEMO_WIDTH, "copper", stream)
+        print("  " + paint("AGENT MEMORY ENGINE", "copper", stream), file=stream)
+        print("  " + paint("Persistent memory for smarter agents.", "muted", stream) + "\n", file=stream)
+        return
+    print("lyra" + paint("memo", "copper", stream), file=stream)
+    print(paint("Persistent memory for smarter agents.", "muted", stream) + "\n", file=stream)

@@ -13,7 +13,7 @@ from lyractx import __version__
 from lyractx import ledger as _ledger
 from lyractx.engine import Engine, Result
 from lyractx.project import GraphError, Project
-from lyractx.terminal import kv, message, section, welcome
+from lyractx.terminal import kv, memo_welcome, message, section, welcome
 
 
 def _common() -> argparse.ArgumentParser:
@@ -427,6 +427,7 @@ def cmd_init(a) -> int:
         return 2
     if not a.dry_run and not getattr(a, "no_memory", False):
         from lyractx.memory_client import initialize_memory, MemoryUnavailable, MemoryRequestError
+        memo_welcome()
         message("3/5 Initializing LyraMemo…")
         try:
             message("    " + initialize_memory(p))

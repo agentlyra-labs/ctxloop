@@ -13,7 +13,8 @@ from lyractx.mcp_server import TOOLS
 from lyractx.project import Project
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = re.compile(r"ctx[_-]?loop|graphsnip|\bgs_|memory[-_ ]?engine", re.IGNORECASE)
+# Old names; "agent memory engine" (the LyraMemo category phrase, any case) is allowed, the old product name is not.
+LEGACY = re.compile(r"(?i:ctx[_-]?loop|graphsnip|\bgs_)|Memory Engine|memory-engine|memory_engine|MemoryEngine")
 # Only the rebrand report and this audit may spell the old names (including the former Memory Engine name).
 ALLOWED = {"REBRAND_REPORT.md", "tests/test_rebrand.py"}
 
