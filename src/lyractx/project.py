@@ -20,7 +20,7 @@ CODE_EXTS = {
 }
 IGNORE_DIRS = {
     ".git", "node_modules", "venv", ".venv", "env", "__pycache__", "dist", "build",
-    "graphify-out", ".ctxloop", ".graphsnip", ".next", ".nuxt", "target", "vendor", ".tox",
+    "graphify-out", ".lyractx", ".ctxloop", ".graphsnip", ".next", ".nuxt", "target", "vendor", ".tox",
     ".mypy_cache", ".pytest_cache", ".idea", ".vscode", "coverage", ".gradle", "Pods",
 }
 MAX_FILE_BYTES = 400_000
@@ -36,6 +36,10 @@ def parse_line(loc) -> int | None:
     return int(m.group(1)) if m else None
 
 
+# Predecessor state directories, migrated non-destructively (renamed only when .lyractx is absent).
+LEGACY_STATE_DIRS = (".ctxloop", ".graphsnip")
+
+
 class Project:
     def __init__(self, root: str | os.PathLike = "."):
         self.root = Path(root).resolve()
@@ -43,13 +47,16 @@ class Project:
         self.graph_json = self.graph_dir / "graph.json"
         self.graph_html = self.graph_dir / "graph.html"
         self.report_md = self.graph_dir / "GRAPH_REPORT.md"
-        self.ctxloop_dir = self.root / ".ctxloop"
-        legacy_dir = self.root / ".graphsnip"
-        if legacy_dir.is_dir() and not self.ctxloop_dir.exists():
-            try:
-                legacy_dir.rename(self.ctxloop_dir)
-            except OSError as exc:
-                raise OSError("Could not migrate project data to .ctxloop; existing files were preserved") from exc
+        self.lyractx_dir = self.root / ".lyractx"
+        if not self.lyractx_dir.exists():
+            for legacy_name in LEGACY_STATE_DIRS:
+                legacy_dir = self.root / legacy_name
+                if legacy_dir.is_dir():
+                    try:
+                        legacy_dir.rename(self.lyractx_dir)
+                    except OSError as exc:
+                        raise OSError("Could not migrate project data to .lyractx; existing files were preserved") from exc
+                    break
         self._graph = None
         self._graph_mtime = 0.0
         self._files: list[Path] | None = None
@@ -65,24 +72,24 @@ class Project:
             "shell_filter": False,           # hook: opt-in rewrite of noisy shell commands
             "price_per_mtok": 3.0,           # USD per million input tokens, for the cost estimate
         }
-        p = self.ctxloop_dir / "config.json"
+        p = self.lyractx_dir / "config.json"
         try:
             if p.exists():
                 cfg.update(json.loads(p.read_text(encoding="utf-8")))
         except Exception:
             pass
-        if os.environ.get("CTXLOOP_MODE"):
-            cfg["mode"] = os.environ["CTXLOOP_MODE"]
-        if os.environ.get("CTXLOOP_PRICE_PER_MTOK"):
+        if os.environ.get("LYRACTX_MODE"):
+            cfg["mode"] = os.environ["LYRACTX_MODE"]
+        if os.environ.get("LYRACTX_PRICE_PER_MTOK"):
             try:
-                cfg["price_per_mtok"] = float(os.environ["CTXLOOP_PRICE_PER_MTOK"])
+                cfg["price_per_mtok"] = float(os.environ["LYRACTX_PRICE_PER_MTOK"])
             except ValueError:
                 pass
         return cfg
 
     def write_default_config(self) -> Path:
-        self.ctxloop_dir.mkdir(parents=True, exist_ok=True)
-        p = self.ctxloop_dir / "config.json"
+        self.lyractx_dir.mkdir(parents=True, exist_ok=True)
+        p = self.lyractx_dir / "config.json"
         if not p.exists():
             default = {
                 "mode": "nudge",
@@ -168,7 +175,7 @@ class Project:
         r2 = self._run_graphify("cluster-only", str(self.root), "--no-label")
         if r2.returncode != 0:
             # graph.json exists; html/report generation is best-effort
-            sys.stderr.write(f"[ctxloop] cluster-only warning: {(r2.stderr or r2.stdout)[-400:]}\n")
+            sys.stderr.write(f"[lyractx] cluster-only warning: {(r2.stderr or r2.stdout)[-400:]}\n")
         self._graph = None
         self._labels = None
         self._last_stale_check = 0.0
@@ -183,7 +190,7 @@ class Project:
     # ---------- change detection (manifest: size, mtime, content hash per file) ----------
     @property
     def manifest_path(self) -> Path:
-        return self.ctxloop_dir / "manifest.json"
+        return self.lyractx_dir / "manifest.json"
 
     def _load_manifest(self) -> dict | None:
         try:
@@ -211,7 +218,7 @@ class Project:
                 continue
             files[self.rel(p)] = [st.st_size, st.st_mtime_ns, self._hash_file(p)]
         try:
-            self.ctxloop_dir.mkdir(parents=True, exist_ok=True)
+            self.lyractx_dir.mkdir(parents=True, exist_ok=True)
             tmp = self.manifest_path.with_suffix(".tmp")
             tmp.write_text(json.dumps({"v": 1, "built": time.time(), "files": files}), encoding="utf-8")
             os.replace(tmp, self.manifest_path)
@@ -287,7 +294,7 @@ class Project:
     # ---------- cross-process refresh lock ----------
     @property
     def lock_path(self) -> Path:
-        return self.ctxloop_dir / "refresh.lock"
+        return self.lyractx_dir / "refresh.lock"
 
     def _lock_is_stale(self) -> bool:
         try:
@@ -308,7 +315,7 @@ class Project:
             return True
 
     def try_lock(self) -> bool:
-        self.ctxloop_dir.mkdir(parents=True, exist_ok=True)
+        self.lyractx_dir.mkdir(parents=True, exist_ok=True)
         for _ in range(2):
             try:
                 fd = os.open(str(self.lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -348,11 +355,11 @@ class Project:
         """Hooks that follow a successful graph refresh (the semantic index catches up on changed nodes)."""
         self.write_manifest()
         try:
-            from ctxloop import semantic
+            from lyractx import semantic
 
             return semantic.refresh_if_enabled(self)
         except Exception as e:  # never let an optional layer break the graph
-            sys.stderr.write(f"[ctxloop] semantic refresh skipped: {type(e).__name__}: {e}\n")
+            sys.stderr.write(f"[lyractx] semantic refresh skipped: {type(e).__name__}: {e}\n")
         return None
 
     def refresh(self, background: bool = False) -> bool:
@@ -364,12 +371,12 @@ class Project:
             try:
                 self.build()
             except GraphError as e:
-                sys.stderr.write(f"[ctxloop] refresh failed, using existing graph: {e}\n")
+                sys.stderr.write(f"[lyractx] refresh failed, using existing graph: {e}\n")
             finally:
                 self.unlock()
 
         if background:
-            threading.Thread(target=run, daemon=True, name="ctxloop-refresh").start()
+            threading.Thread(target=run, daemon=True, name="lyractx-refresh").start()
         else:
             run()
         return True
@@ -391,7 +398,7 @@ class Project:
 
     def graph(self):
         if not self.has_graph():
-            raise GraphError("No graph yet. Run `ctxloop build` (or `ctxloop init`).")
+            raise GraphError("No graph yet. Run `lyractx build` (or `lyractx init`).")
         m = self.graph_json.stat().st_mtime
         if self._graph is None or m != self._graph_mtime:
             from graphify.serve import _read_graph  # Graphify's own loader (size cap, edge direction)

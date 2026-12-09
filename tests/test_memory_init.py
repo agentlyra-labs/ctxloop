@@ -1,6 +1,6 @@
 import json
-from ctxloop.project import Project
-from ctxloop.memory_client import initialize_memory, MemoryClient
+from lyractx.project import Project
+from lyractx.memory_client import initialize_memory, MemoryClient
 
 
 def test_init_memory_preserves_config(tmp_path, monkeypatch):

@@ -1,7 +1,7 @@
-ctxloop
-Copyright 2026 Nithin and the ctxloop contributors.
+lyractx
+Copyright 2026 Nithin and the lyractx contributors.
 
-ctxloop is a companion layer built on top of Graphify
+lyractx is a companion layer built on top of Graphify
 (https://github.com/Graphify-Labs/graphify), which is licensed under the
-Apache License 2.0. Graphify is a separate project; ctxloop calls it as a
+Apache License 2.0. Graphify is a separate project; lyractx calls it as a
 library and does not copy its source.

@@ -1,11 +1,11 @@
 import json
 
-from ctxloop import ledger as L
-from ctxloop.baseline import query_terms
-from ctxloop.engine import Engine
-from ctxloop.shellfilter import compress
-from ctxloop.slicer import shorten_docstring, slice_symbol
-from ctxloop.tokens import count_tokens
+from lyractx import ledger as L
+from lyractx.baseline import query_terms
+from lyractx.engine import Engine
+from lyractx.shellfilter import compress
+from lyractx.slicer import shorten_docstring, slice_symbol
+from lyractx.tokens import count_tokens
 
 
 # ------------------------------------------------------------------ slicer
@@ -115,7 +115,7 @@ def test_impact_finds_callers(repo):
 def test_find_and_pack(repo):
     e = Engine(repo, source="cli")
     f = e.find("how are users created and validated")
-    assert f.ok and "ctxloop_symbol" in f.text
+    assert f.ok and "lyractx_symbol" in f.text
     p = e.pack("how are users created and validated", budget=2500)
     assert p.ok and "```" in p.text and "create_user" in p.text
     assert p.returned <= 2500 * 1.25
@@ -129,7 +129,7 @@ def test_calls_are_written_to_the_ledger(repo):
 
 
 def test_bench_runs_and_checks_quality(repo):
-    from ctxloop.bench import run_bench
+    from lyractx.bench import run_bench
 
     tasks = repo / "tasks.json"
     tasks.write_text(json.dumps([
@@ -139,5 +139,5 @@ def test_bench_runs_and_checks_quality(repo):
     res = run_bench(str(repo), str(tasks))
     t = res["totals"]
     assert t["tasks"] == 2 and t["answered"] == 2
-    assert all(r["ctxloop_has_code"] for r in res["tasks"])
-    assert (repo / ".ctxloop" / "bench.json").exists()
+    assert all(r["lyractx_has_code"] for r in res["tasks"])
+    assert (repo / ".lyractx" / "bench.json").exists()

@@ -5,13 +5,13 @@ import time
 
 import pytest
 
-from ctxloop.project import Project
+from lyractx.project import Project
 
 
 @pytest.fixture()
 def proj(repo, tmp_path):
     dst = tmp_path / "copy"
-    shutil.copytree(repo, dst, ignore=shutil.ignore_patterns("graphify-out", ".ctxloop"))
+    shutil.copytree(repo, dst, ignore=shutil.ignore_patterns("graphify-out", ".lyractx"))
     p = Project(dst)
     p.build()
     p.write_manifest()
@@ -54,7 +54,7 @@ def test_lock_is_single_flight_and_stale_locks_are_reclaimed(proj):
     assert proj.try_lock() is False and proj.refreshing() is True
     proj.unlock()
     assert proj.refreshing() is False
-    proj.ctxloop_dir.mkdir(exist_ok=True)
+    proj.lyractx_dir.mkdir(exist_ok=True)
     proj.lock_path.write_text("999999999 %f" % time.time())  # a pid that does not exist
     assert proj.try_lock() is True
     proj.unlock()

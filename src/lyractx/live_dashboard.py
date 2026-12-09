@@ -4,13 +4,13 @@ import secrets
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
-from ctxloop.memory_client import MemoryClient
+from lyractx.memory_client import MemoryClient
 
 READ = {"assessments", "stats", "list", "search", "retrieve", "get", "proposals", "proposal", "approvedSkills"}
 WRITE = {"verify", "archive", "propose", "decideProposal"}
 
 def serve_dashboard(project, open_browser=False):
-    from ctxloop.dashboard import build_html
+    from lyractx.dashboard import build_html
     token = secrets.token_urlsafe(32)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -32,14 +32,14 @@ def serve_dashboard(project, open_browser=False):
             if path == "/graph.html" and project.graph_html.is_file():
                 return self.send(200, project.graph_html.read_bytes(), "text/html; charset=utf-8")
             if path == "/activity":
-                from ctxloop.activity import recent
-                return self.send(200, json.dumps(recent(project.ctxloop_dir, 100)))
+                from lyractx.activity import recent
+                return self.send(200, json.dumps(recent(project.lyractx_dir, 100)))
             if path != "/":
                 return self.send(404, "{}")
             html = build_html(project, "graph.html", include_details=True)
             return self.send(200, html.replace("</body>", CONSOLE.replace("__TOKEN__", token) + "</body>"), "text/html; charset=utf-8")
         def do_POST(self):
-            if not self.valid_host() or self.path != "/memory" or self.headers.get("X-Ctxloop-Token") != token or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}":
+            if not self.valid_host() or self.path != "/memory" or self.headers.get("X-LyraCtx-Token") != token or self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}":
                 return self.send(403, "{}")
             try:
                 size = int(self.headers.get("Content-Length", "0"))
@@ -76,6 +76,6 @@ const op=wrap.querySelector('#mem-op'), params=wrap.querySelector('#mem-params')
 Object.keys(templates).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;op.append(o)});
 function reset(){params.value=JSON.stringify(templates[op.value],null,2)}op.onchange=reset;reset();
 wrap.querySelector('#mem-refresh').onclick=()=>location.reload();
-wrap.querySelector('#mem-run').onclick=async()=>{try{const p=JSON.parse(params.value);if(['verify','archive','propose','decideProposal'].includes(op.value)&&!confirm('Apply this operation to local memory?'))return;const r=await fetch('/memory',{method:'POST',headers:{'Content-Type':'application/json','X-Ctxloop-Token':'__TOKEN__'},body:JSON.stringify({operation:op.value,params:p})});result.textContent=JSON.stringify(await r.json(),null,2)}catch(e){result.textContent=String(e)}};
+wrap.querySelector('#mem-run').onclick=async()=>{try{const p=JSON.parse(params.value);if(['verify','archive','propose','decideProposal'].includes(op.value)&&!confirm('Apply this operation to local memory?'))return;const r=await fetch('/memory',{method:'POST',headers:{'Content-Type':'application/json','X-LyraCtx-Token':'__TOKEN__'},body:JSON.stringify({operation:op.value,params:p})});result.textContent=JSON.stringify(await r.json(),null,2)}catch(e){result.textContent=String(e)}};
 })();
 </script>"""

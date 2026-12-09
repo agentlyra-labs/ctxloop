@@ -1,13 +1,13 @@
 """Opt-in context routing; separate from model-tier routing."""
 import json
 import time
-from ctxloop.baseline import query_terms
-from ctxloop.tokens import count_tokens
+from lyractx.baseline import query_terms
+from lyractx.tokens import count_tokens
 
 QUESTIONS = {"strategy": {"type": "choice", "instructions": "Choose repository discovery strategy, preserving correctness and minimizing context.",
     "criteria": {"native": "localized change, known file, simple UI or configuration edit",
                  "hybrid": "uncertain location, targeted symbols plus native search",
-                 "ctxloop": "cross-file dependencies, impact analysis, unfamiliar architecture or reusable patterns"}}}
+                 "lyractx": "cross-file dependencies, impact analysis, unfamiliar architecture or reusable patterns"}}}
 _agent = None
 
 def predict(state):
@@ -46,6 +46,6 @@ def route(engine, task, predictor=None):
               "native_estimate": baseline, "pack_budget": budget if selected != "native" else 0,
               "backend": "laya-classic", "latency_ms": round((time.monotonic()-start)*1000)}
     result["advice"] = ("Use native search and targeted reads." if selected == "native" else
-                        "Request ctxloop_pack with pack_budget; use native tools if context is insufficient.")
+                        "Request lyractx_pack with pack_budget; use native tools if context is insufficient.")
     engine.ledger.record(kind="context_route", source=engine.source, session=engine.session, **result)
     return result

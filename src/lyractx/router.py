@@ -1,11 +1,11 @@
 """Model routing: pick the cheapest model tier that can handle a task, and account for it honestly.
 
-ctxloop cannot switch a host agent's model by itself (MCP servers have no such power). What it can do:
+lyractx cannot switch a host agent's model by itself (MCP servers have no such power). What it can do:
   1. decide  - score a task from its wording and from graph signals (files and tokens a context pack needs)
-  2. steer   - ship a /ctxloop command pinned to the light model and a /ctxloop-deep command for the rest
+  2. steer   - ship a /lyractx command pinned to the light model and a /lyractx-deep command for the rest
   3. account - log every decision, whether the running model matched it, and the estimated dollars
 
-Dollars are an estimate from the price table in .ctxloop/config.json ("routing.prices"); the defaults are
+Dollars are an estimate from the price table in .lyractx/config.json ("routing.prices"); the defaults are
 placeholders you should edit. Savings are credited only when the running tier matched the decision.
 """
 from __future__ import annotations
@@ -159,12 +159,12 @@ def events(records: list[dict], cfg: dict, limit: int = 12) -> list[dict]:
             continue
         c, tier, run, st = r.get("client", "claude"), r.get("tier", "standard"), r.get("running"), r.get("status", "advisory")
         if st == "routed":
-            path = f"ran on {_m(cfg, c, tier)}" + (" (ctxloop launched it)" if run == tier and c == "codex" else "")
+            path = f"ran on {_m(cfg, c, tier)}" + (" (lyractx launched it)" if run == tier and c == "codex" else "")
         elif st == "escalate":
             h = next((x for x in handoffs if x.get("query") == r.get("query") and x.get("client") == c and x.get("ts", "") >= r.get("ts", "")), None)
             path = f"started on {_m(cfg, c, run)} → too light → " + (f"handed off, finished on {_m(cfg, c, h.get('tier'))}" if h else "stopped, user had to re-run")
         elif st == "session":
-            path = "ran on the session's own model (/ctxloop-deep)"
+            path = "ran on the session's own model (/lyractx-deep)"
         elif st == "overpowered":
             path = f"ran on {_m(cfg, c, run)}; {tier} would have been enough"
         else:

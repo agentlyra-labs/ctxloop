@@ -1,4 +1,4 @@
-from ctxloop.terminal import paint
+from lyractx.terminal import paint
 import io
 
 class TTY(io.StringIO):

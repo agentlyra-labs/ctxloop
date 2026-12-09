@@ -1,4 +1,4 @@
-from ctxloop.dashboard import _memory_trace
+from lyractx.dashboard import _memory_trace
 
 def test_trace_private_and_escaped():
     rows = [{"kind": "memory", "source": "agent", "included": 1,

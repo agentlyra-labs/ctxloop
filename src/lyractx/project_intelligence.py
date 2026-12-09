@@ -17,7 +17,7 @@ ROOTS = ("docs", "documentation", "doc", "adr", "specs", ".claude/rules",
          ".claude/skills", ".claude/agents", ".github/agents", ".github/instructions",
          ".github/skills", ".codex/agents", ".agents/skills")
 EXTS = {".md", ".mdx", ".rst", ".txt", ".yaml", ".yml", ".json", ".toml", ".pdf"}
-SKIP = {".git", "node_modules", ".ctxloop", ".memory-engine", "vendor", "dist", "build"}
+SKIP = {".git", "node_modules", ".lyractx", ".memory-engine", "vendor", "dist", "build"}
 
 def discover(root):
     root = Path(root).resolve()
@@ -30,7 +30,7 @@ def discover(root):
             dirs[:] = sorted(d for d in dirs if d not in SKIP and not (Path(directory)/d).is_symlink())
             for name in sorted(files):
                 p = Path(directory)/name
-                if p.is_symlink() or p.suffix.lower() not in EXTS or name.startswith("ctxloop-"):
+                if p.is_symlink() or p.suffix.lower() not in EXTS or name.startswith("lyractx-"):
                     continue
                 rel = p.relative_to(root).as_posix()
                 if base.endswith("/rules") or base.endswith("/instructions"):
@@ -52,7 +52,7 @@ def discover(root):
     return {"version": 1, "entries": entries, "truncated": False}
 
 def write_index(root, profile):
-    p = Path(root)/".ctxloop"/"project-intelligence.json"
+    p = Path(root)/".lyractx"/"project-intelligence.json"
     p.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(profile, indent=2, ensure_ascii=True) + "\n"
     if not p.exists() or p.read_text(encoding="utf-8") != content:
@@ -65,7 +65,7 @@ def agent_guidance(profile):
         counts[k] = counts.get(k, 0) + 1
     summary = ", ".join(f"{k}: {v}" for k,v in sorted(counts.items())) or "no conventional documentation discovered"
     return ("Project intelligence inventory: " + summary + ".\n"
-            "Read .ctxloop/project-intelligence.json for repository-relative references. "
+            "Read .lyractx/project-intelligence.json for repository-relative references. "
             "Load only relevant documents: requirements for requested features, design for UI, API contracts for integrations, "
             "architecture for cross-component changes, engineering standards for implementation. "
             "Respect applicable project rules regardless of context route. Existing workflows and agents are references, "

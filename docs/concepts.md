@@ -4,7 +4,7 @@
 
 ## Four different kinds of knowledge
 
-| Question | Where the answer comes from | Ctxloop component |
+| Question | Where the answer comes from | LyraCtx component |
 |---|---|---|
 | **What does this code do now?** | Source files and their connections | Graphify graph + symbol slicer |
 | **What should this product do?** | Requirements, architecture decisions, design and API documents | Project Intelligence inventory |
@@ -25,7 +25,7 @@ These sources are *not interchangeable*. An unreviewed requirement is not a veri
 
 **Qualification.** A gate deciding whether a proposed learning is worth storing as a candidate. It is not independent verification.
 
-**Trace.** Records of tool calls, routing decisions and memory activity. Ctxloop does not observe every action made by Claude, Codex or Copilot.
+**Trace.** Records of tool calls, routing decisions and memory activity. LyraCtx does not observe every action made by Claude, Codex or Copilot.
 
 ## Example: add an audio toggle
 
@@ -33,6 +33,6 @@ A simple page-level change may require reading one HTML or React component and o
 
 The appropriate workflow is to inspect scope, choose targeted discovery, make the change, test it, refresh the graph if the source changed, and assess whether the task revealed *reusable* learning. A routine UI feature need not create a memory.
 
-The optional Laya integration currently only **advises** between native, hybrid and Ctxloop. It does not intercept every agent prompt or guarantee an optimal choice.
+The optional Laya integration currently only **advises** between native, hybrid and LyraCtx. It does not intercept every agent prompt or guarantee an optimal choice.
 
 [Routing details →](routing.md) · [Why negative savings are possible →](observability.md)

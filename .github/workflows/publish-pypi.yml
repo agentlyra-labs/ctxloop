@@ -1,4 +1,4 @@
-name: Publish CtxLoop to PyPI
+name: Publish LyraCtx to PyPI
 on:
   workflow_dispatch:
 permissions:
@@ -18,8 +18,8 @@ jobs:
       - run: npm install -g https://github.com/naubadnithinkumar/memory-engine/archive/e4bf0a7ad1600498eb5687d9b4e8faece918b605.tar.gz
       - run: python -m pytest -q
         env:
-          CTXLOOP_TEST_MEMORY_ENGINE: '1'
-      - run: ctxloop --version && python -m ctxloop --version
+          LYRACTX_TEST_MEMORY_ENGINE: '1'
+      - run: lyractx --version && python -m lyractx --version
       - run: python -m build
       - run: python -m twine check dist/*
       - uses: actions/upload-artifact@v4

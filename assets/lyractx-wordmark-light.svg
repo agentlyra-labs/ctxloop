@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 60" width="230" height="60" role="img" aria-label="LyraCtx">
+  <g fill="none" stroke="#7C3AED" stroke-width="3" stroke-linecap="round">
+    <path d="M6 10 L30 30"/><path d="M6 50 L30 30"/><path d="M6 30 H30"/>
+  </g>
+  <circle cx="36" cy="30" r="5" fill="#7C3AED"/>
+  <text x="58" y="44" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="38" font-weight="600" letter-spacing="-1"><tspan fill="#0F172A">lyra</tspan><tspan fill="#7C3AED">ctx</tspan></text>
+</svg>

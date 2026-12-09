@@ -1,5 +1,5 @@
 import pytest
-from ctxloop.memory_eval import ARMS, evaluate
+from lyractx.memory_eval import ARMS, evaluate
 
 def trials():
     return [dict(task="pagination", repeat=0, model="fixed", revision="abc",

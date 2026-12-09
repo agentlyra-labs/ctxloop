@@ -1,4 +1,4 @@
-"""ctxloop command line."""
+"""lyractx command line."""
 from __future__ import annotations
 
 import argparse
@@ -9,11 +9,11 @@ import os
 import sys
 import webbrowser
 
-from ctxloop import __version__
-from ctxloop import ledger as _ledger
-from ctxloop.engine import Engine, Result
-from ctxloop.project import GraphError, Project
-from ctxloop.terminal import message, welcome
+from lyractx import __version__
+from lyractx import ledger as _ledger
+from lyractx.engine import Engine, Result
+from lyractx.project import GraphError, Project
+from lyractx.terminal import message, welcome
 
 
 def _common() -> argparse.ArgumentParser:
@@ -27,14 +27,14 @@ def _emit(r: Result, quiet: bool = False) -> int:
     if r.ok and not quiet:
         pct = f"{100 * (1 - r.returned / r.baseline):.0f}%" if r.baseline else "n/a"
         note = " (duplicate, suppressed)" if r.deduped else ""
-        sys.stderr.write(f"\n[ctxloop] ~{r.returned:,} tokens returned vs ~{r.baseline:,} for grep+read → saved {pct}{note}\n")
+        sys.stderr.write(f"\n[lyractx] ~{r.returned:,} tokens returned vs ~{r.baseline:,} for grep+read → saved {pct}{note}\n")
     return 0 if r.ok else 1
 
 
 def cmd_build(a) -> int:
     p = Project(a.root)
     if not p.try_lock():
-        message("Another ctxloop refresh is running; waiting for it to finish...")
+        message("Another lyractx refresh is running; waiting for it to finish...")
         p.wait_unlocked(900.0)
         if p.has_graph() and not a.force:
             s = p.graph_stats()
@@ -43,15 +43,15 @@ def cmd_build(a) -> int:
         if not p.try_lock():
             message("Could not take the refresh lock; try again.")
             return 1
-    from ctxloop.activity import emit
-    emit(p.ctxloop_dir, "graph", "build", "started")
+    from lyractx.activity import emit
+    emit(p.lyractx_dir, "graph", "build", "started")
     try:
         s = p.build(force=a.force)
     except Exception:
-        emit(p.ctxloop_dir, "graph", "build", "error")
+        emit(p.lyractx_dir, "graph", "build", "error")
         raise
     else:
-        emit(p.ctxloop_dir, "graph", "build", "completed")
+        emit(p.lyractx_dir, "graph", "build", "completed")
     finally:
         p.unlock()
     message(f"Graph ready ({s['mode']}, {s['seconds']}s): {s['nodes']:,} nodes, {s['edges']:,} edges, "
@@ -62,19 +62,19 @@ def cmd_build(a) -> int:
 
 
 def cmd_embed(a) -> int:
-    from ctxloop import semantic
+    from lyractx import semantic
 
     p = Project(a.root)
     if a.status:
         st = semantic.status(p)
         if not st["present"]:
-            message("No semantic index yet. Build one with `ctxloop embed` (needs: pip install 'ctxloop[semantic]').")
+            message("No semantic index yet. Build one with `lyractx embed` (needs: pip install 'lyractx[semantic]').")
             return 0
         pend = "unknown" if st["pending"] is None else f"{st['pending']:,}"
         message(f"Semantic index: {st['count']:,} symbols, model {st['model']} ({st['dim']} dims), {pend} symbols waiting to be re-embedded.")
         return 0
     if not p.try_lock():
-        message("Another ctxloop refresh is running; waiting for it to finish...")
+        message("Another lyractx refresh is running; waiting for it to finish...")
         p.wait_unlocked(900.0)
     else:
         p.unlock()
@@ -99,7 +99,7 @@ def cmd_embed(a) -> int:
 
 
 def cmd_eval(a) -> int:
-    from ctxloop import retrieval, semantic
+    from lyractx import retrieval, semantic
 
     try:
         res = retrieval.run_eval(a.root, a.tasks)
@@ -107,14 +107,14 @@ def cmd_eval(a) -> int:
         message(str(e))
         return 1
     print(retrieval.format_table(res))
-    message("  saved: .ctxloop/retrieval.json (the dashboard shows it)")
+    message("  saved: .lyractx/retrieval.json (the dashboard shows it)")
     return 0
 
 
 def cmd_status(a) -> int:
     p = Project(a.root)
     if not p.has_graph():
-        message("No graph yet. Run `ctxloop build` or `ctxloop init`.")
+        message("No graph yet. Run `lyractx build` or `lyractx init`.")
         return 1
     s = p.graph_stats()
     message(f"Project: {p.root}")
@@ -122,9 +122,9 @@ def cmd_status(a) -> int:
     ch = p.changes()
     if ch and (ch["added"] or ch["modified"] or ch["deleted"]):
         message(f"Stale:   yes, {len(ch['modified'])} modified, {len(ch['added'])} added, {len(ch['deleted'])} deleted "
-              f"(run `ctxloop build`; the server refreshes automatically)")
+              f"(run `lyractx build`; the server refreshes automatically)")
     else:
-        message(f"Stale:   {'yes, run `ctxloop build` (the server refreshes automatically)' if p.is_stale(0) else 'no'}")
+        message(f"Stale:   {'yes, run `lyractx build` (the server refreshes automatically)' if p.is_stale(0) else 'no'}")
     if p.refreshing():
         message("Refresh: running now")
     message(f"Mode:    {p.config()['mode']}")
@@ -153,7 +153,7 @@ def cmd_outline(a) -> int:
 
 def cmd_stats(a) -> int:
     p = Project(a.root)
-    recs = _ledger.Ledger(p.ctxloop_dir).read()
+    recs = _ledger.Ledger(p.lyractx_dir).read()
     price = float(p.config().get("price_per_mtok", 3.0))
     if a.json:
         print(json.dumps({"live": _ledger.summarize(recs, price, {"agent", "cli", "shell"}),
@@ -171,7 +171,7 @@ def cmd_stats(a) -> int:
             print(f"    {tool:<8} {t['calls']:>4} calls  {t['returned']:>9,} vs {t['baseline']:>10,}")
         if s["hooks"]:
             print("  hooks: " + ", ".join(f"{k} ×{v}" for k, v in s["hooks"].items()))
-    from ctxloop import router
+    from lyractx import router
 
     rs = router.summarize(recs, router.config(p))
     if rs["decisions"]:
@@ -191,7 +191,7 @@ def cmd_codex(a) -> int:
     """Route a task, then launch `codex exec -m <model>` on the chosen tier. Unlike a prompt file this really switches the model."""
     import subprocess
 
-    from ctxloop import router
+    from lyractx import router
 
     p = Project(a.root)
     cfg = router.config(p)
@@ -204,20 +204,20 @@ def cmd_codex(a) -> int:
     res = eng.route(task, client="codex", running_tier="auto" if model else "session")
     print(res.text, file=sys.stderr)
     if not model:
-        print(f"[ctxloop] no Codex model configured for tier '{tier}'. Set routing.models.codex.{tier} in .ctxloop/config.json "
+        print(f"[lyractx] no Codex model configured for tier '{tier}'. Set routing.models.codex.{tier} in .lyractx/config.json "
               f"(any model name your Codex accepts). Running on Codex's default model instead.", file=sys.stderr)
     cmd = ["codex", "exec"] + (["-m", model] if model else []) + a.extra + [task]
     if a.dry_run:
         print(" ".join(cmd))
         return 0
     if not shutil.which("codex"):
-        print("[ctxloop] `codex` was not found on PATH.", file=sys.stderr)
+        print("[lyractx] `codex` was not found on PATH.", file=sys.stderr)
         return 127
     return subprocess.call(cmd, cwd=str(p.root))
 
 
 def cmd_usage(a) -> int:
-    from ctxloop import router, usage
+    from lyractx import router, usage
 
     p = Project(a.root)
     u = usage.scan(p.root, router.config(p), since=None if a.all else a.since)
@@ -228,16 +228,16 @@ def cmd_usage(a) -> int:
     for name, row in sorted(u["families"].items(), key=lambda kv: -kv[1]["usd"]):
         message(f"  {name:<7} {row['messages']:>5} replies  in {row['input']:>10,}  out {row['output']:>9,}  cache-read {row['cache_read']:>11,}  ≈ ${row['usd']}")
     message(f"  window: {u['first']} .. {u['last']}")
-    message(f"  total ≈ ${u['usd_total']} list-price equivalent (not your bill; from routing.prices in .ctxloop/config.json)")
+    message(f"  total ≈ ${u['usd_total']} list-price equivalent (not your bill; from routing.prices in .lyractx/config.json)")
     return 0
 
 
 def cmd_logs(a) -> int:
-    from ctxloop.activity import recent, follow
-    root = Project(a.root).ctxloop_dir
+    from lyractx.activity import recent, follow
+    root = Project(a.root).lyractx_dir
     rows = follow(root, a.limit) if a.follow else recent(root, a.limit)
     if a.follow:
-        message("CTXLOOP / LIVE ACTIVITY — Ctrl+C to stop", "heading")
+        message("LYRACTX / LIVE ACTIVITY — Ctrl+C to stop", "heading")
     categories = {k for k in ("memory", "learning", "graph") if getattr(a, k)}
     for row in rows:
         if categories and row.get("category") not in categories:
@@ -251,7 +251,7 @@ def cmd_logs(a) -> int:
 
 
 def cmd_learning(a) -> int:
-    from ctxloop.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+    from lyractx.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
     try:
         rows = MemoryClient(Project(a.root).root).request("assessments", limit=a.limit)
     except (MemoryUnavailable, MemoryRequestError, ValueError) as exc:
@@ -260,7 +260,7 @@ def cmd_learning(a) -> int:
     if a.json:
         print(json.dumps(rows, indent=2))
         return 0
-    message("CTXLOOP / LEARNING QUALIFICATION", "heading")
+    message("LYRACTX / LEARNING QUALIFICATION", "heading")
     if not rows:
         message("No assessments recorded yet.", "muted")
     for row in rows:
@@ -271,17 +271,17 @@ def cmd_learning(a) -> int:
 
 
 def cmd_report(a) -> int:
-    from ctxloop.dashboard import write_dashboard
+    from lyractx.dashboard import write_dashboard
 
     p = Project(a.root)
     if not p.has_graph():
-        message("No graph yet. Run `ctxloop build` first.")
+        message("No graph yet. Run `lyractx build` first.")
         return 1
     if a.live:
         if a.bundle:
             message('--live cannot be combined with --bundle', file=sys.stderr)
             return 2
-        from ctxloop.live_dashboard import serve_dashboard
+        from lyractx.live_dashboard import serve_dashboard
         serve_dashboard(p, open_browser=a.open)
         return 0
     out = write_dashboard(p, bundle=a.bundle)
@@ -294,17 +294,17 @@ def cmd_report(a) -> int:
 
 
 def cmd_ab(a) -> int:
-    from ctxloop import ab
+    from lyractx import ab
 
     if not a.dry_run and not a.yes:
-        print(f"ctxloop ab runs each benchmark question (repeats x 2 arms) as headless Claude Code sessions, with and without ctxloop, and spends real usage\n"
+        print(f"lyractx ab runs each benchmark question (repeats x 2 arms) as headless Claude Code sessions, with and without lyractx, and spends real usage\n"
               f"(capped at ${a.max_cost:g} total, ${a.run_budget:g} per run). Re-run with --yes to start, or --dry-run to preview.", file=sys.stderr)
         return 2
     try:
         res = ab.run_ab(a.root, a.tasks, repeats=a.repeats, limit=a.limit, model=a.model, max_cost=a.max_cost, run_budget=a.run_budget,
                         dry_run=a.dry_run, keep=a.keep, claude_bin=a.claude_bin)
     except RuntimeError as e:
-        print(f"[ctxloop ab] {e}", file=sys.stderr)
+        print(f"[lyractx ab] {e}", file=sys.stderr)
         return 1
     if a.dry_run:
         print(f"Would run {res['runs']} sessions ({res['tasks']} tasks x {res['repeats']} repeats x 2 arms), cap ${res['max_cost']:g}.")
@@ -315,11 +315,11 @@ def cmd_ab(a) -> int:
 
 
 def cmd_bench(a) -> int:
-    from ctxloop.bench import format_table, run_bench, save_default_tasks
+    from lyractx.bench import format_table, run_bench, save_default_tasks
 
     p = Project(a.root)
     p.ensure_graph(True)
-    if a.init_tasks or (not (p.ctxloop_dir / "tasks.json").exists() and not a.tasks):
+    if a.init_tasks or (not (p.lyractx_dir / "tasks.json").exists() and not a.tasks):
         path = save_default_tasks(p)
         print(f"Wrote starter tasks to {path} (edit them to use your own questions).\n")
     res = run_bench(a.root, a.tasks)
@@ -331,15 +331,15 @@ def cmd_bench(a) -> int:
 
 
 def cmd_demo(a) -> int:
-    from ctxloop.bench import format_table, run_bench, save_default_tasks
-    from ctxloop.dashboard import write_dashboard
+    from lyractx.bench import format_table, run_bench, save_default_tasks
+    from lyractx.dashboard import write_dashboard
 
     p = Project(a.root)
     if not p.has_graph():
         message("Building the Graphify graph (code only, local, no LLM)…")
         s = p.build()
         message(f"  {s['nodes']:,} nodes, {s['edges']:,} edges in {s['seconds']}s\n")
-    if not (p.ctxloop_dir / "tasks.json").exists():
+    if not (p.lyractx_dir / "tasks.json").exists():
         save_default_tasks(p)
     message("Running benchmark…\n")
     res = run_bench(a.root)
@@ -352,20 +352,20 @@ def cmd_demo(a) -> int:
 
 
 def cmd_serve(a) -> int:
-    from ctxloop.mcp_server import serve
+    from lyractx.mcp_server import serve
 
     serve(a.root)
     return 0
 
 
 def cmd_hook(a) -> int:
-    from ctxloop.hooks import main_stdin
+    from lyractx.hooks import main_stdin
 
     return main_stdin(a.root)
 
 
 def cmd_run(a) -> int:
-    from ctxloop.shellfilter import run
+    from lyractx.shellfilter import run
 
     argv = list(a.cmd)
     if argv and argv[0] == "--":
@@ -378,7 +378,7 @@ def _clients(s: str) -> list[str]:
 
 
 def cmd_install(a) -> int:
-    from ctxloop.installer import install
+    from lyractx.installer import install
 
     try:
         for ln in install(a.root, _clients(a.clients), dry_run=a.dry_run, allow_tools=a.allow_tools,
@@ -388,12 +388,12 @@ def cmd_install(a) -> int:
         message(f"error: {e}", file=sys.stderr)
         return 2
     if not a.dry_run:
-        message("\nRestart your agent/IDE so it picks up the MCP server. `ctxloop doctor` checks the setup.")
+        message("\nRestart your agent/IDE so it picks up the MCP server. `lyractx doctor` checks the setup.")
     return 0
 
 
 def cmd_uninstall(a) -> int:
-    from ctxloop.installer import uninstall
+    from lyractx.installer import uninstall
 
     for ln in uninstall(a.root, _clients(a.clients), a.codex_scope):
         message(ln)
@@ -401,9 +401,9 @@ def cmd_uninstall(a) -> int:
 
 
 def cmd_init(a) -> int:
-    from ctxloop.bench import format_table, run_bench, save_default_tasks
-    from ctxloop.dashboard import write_dashboard
-    from ctxloop.installer import install
+    from lyractx.bench import format_table, run_bench, save_default_tasks
+    from lyractx.dashboard import write_dashboard
+    from lyractx.installer import install
 
     p = Project(a.root)
     welcome(__version__)
@@ -422,7 +422,7 @@ def cmd_init(a) -> int:
         message(f"error: {e}", file=sys.stderr)
         return 2
     if not a.dry_run and not getattr(a, "no_memory", False):
-        from ctxloop.memory_client import initialize_memory, MemoryUnavailable, MemoryRequestError
+        from lyractx.memory_client import initialize_memory, MemoryUnavailable, MemoryRequestError
         message("3/5 Initializing Memory Engine…")
         try:
             message("    " + initialize_memory(p))
@@ -432,18 +432,18 @@ def cmd_init(a) -> int:
         return 0
     if not a.no_bench:
         message("4/5 Benchmarking on this repo…")
-        save_default_tasks(p) if not (p.ctxloop_dir / "tasks.json").exists() else None
+        save_default_tasks(p) if not (p.lyractx_dir / "tasks.json").exists() else None
         res = run_bench(a.root)
         message("\n" + format_table(res) + "\n")
     message("5/5 Writing the dashboard…")
     out = write_dashboard(p)
     message(f"    {out}")
-    message("\nDone. Restart your agent/IDE, then ask it a code question. `ctxloop report --open` shows estimated context reduction.")
+    message("\nDone. Restart your agent/IDE, then ask it a code question. `lyractx report --open` shows estimated context reduction.")
     return 0
 
 
 def cmd_doctor(a) -> int:
-    from ctxloop.installer import CLIENTS, HOOK_MARK
+    from lyractx.installer import CLIENTS, HOOK_MARK
 
     p = Project(a.root)
     ok = True
@@ -464,53 +464,53 @@ def cmd_doctor(a) -> int:
         line(True, "tree-sitter available (exact symbol slicing)")
     except Exception:
         line(False, "tree-sitter missing; slicing falls back to heuristics", "pip install graphifyy")
-    exe = shutil.which("ctxloop")
-    line(bool(exe), f"`ctxloop` on PATH ({exe})" if exe else "`ctxloop` not on PATH (configs will use `python -m ctxloop`)", "pipx install ctxloop")
-    line(p.has_graph(), f"graph present ({p.graph_json})" if p.has_graph() else "no graph yet", "ctxloop build")
+    exe = shutil.which("lyractx")
+    line(bool(exe), f"`lyractx` on PATH ({exe})" if exe else "`lyractx` not on PATH (configs will use `python -m lyractx`)", "pipx install lyractx")
+    line(p.has_graph(), f"graph present ({p.graph_json})" if p.has_graph() else "no graph yet", "lyractx build")
     if p.has_graph():
-        line(not p.is_stale(0), "graph is up to date" if not p.is_stale(0) else "graph is older than some source files", "ctxloop build (the server also refreshes itself)")
+        line(not p.is_stale(0), "graph is up to date" if not p.is_stale(0) else "graph is older than some source files", "lyractx build (the server also refreshes itself)")
         s = p.graph_stats()
         line(s["symbols"] > 0, f"{s['symbols']:,} code symbols indexed")
     mcp_claude = (p.root / ".mcp.json")
     st = p.root / ".claude" / "settings.json"
     found = {
-        "claude": mcp_claude.exists() and "ctxloop" in mcp_claude.read_text(encoding="utf-8", errors="ignore"),
-        "copilot": (p.root / ".vscode" / "mcp.json").exists() and "ctxloop" in (p.root / ".vscode" / "mcp.json").read_text(encoding="utf-8", errors="ignore"),
-        "codex": (p.root / ".codex" / "config.toml").exists() and "ctxloop" in (p.root / ".codex" / "config.toml").read_text(encoding="utf-8", errors="ignore"),
+        "claude": mcp_claude.exists() and "lyractx" in mcp_claude.read_text(encoding="utf-8", errors="ignore"),
+        "copilot": (p.root / ".vscode" / "mcp.json").exists() and "lyractx" in (p.root / ".vscode" / "mcp.json").read_text(encoding="utf-8", errors="ignore"),
+        "codex": (p.root / ".codex" / "config.toml").exists() and "lyractx" in (p.root / ".codex" / "config.toml").read_text(encoding="utf-8", errors="ignore"),
     }
-    from ctxloop import semantic as _sem
+    from lyractx import semantic as _sem
 
     st_ = _sem.status(p) if p.has_graph() else {"present": False}
     if st_["present"]:
         pend = st_.get("pending")
         line(not pend, f"semantic index: {st_['count']:,} symbols, {st_['model']}" + (f", {pend:,} to re-embed" if pend else ""),
-             "ctxloop embed")
+             "lyractx embed")
     else:
         try:
             import fastembed  # noqa: F401
-            message("· semantic search: extra installed, no index yet (ctxloop embed)")
+            message("· semantic search: extra installed, no index yet (lyractx embed)")
         except Exception:
-            message("· semantic search: optional, not enabled (pip install 'ctxloop[semantic]' then ctxloop embed)")
+            message("· semantic search: optional, not enabled (pip install 'lyractx[semantic]' then lyractx embed)")
     for c in CLIENTS:
-        message(f"{'✓' if found[c] else '·'} {c}: {'MCP server registered' if found[c] else 'not installed here (ctxloop install --clients ' + c + ')'}")
+        message(f"{'✓' if found[c] else '·'} {c}: {'MCP server registered' if found[c] else 'not installed here (lyractx install --clients ' + c + ')'}")
     for label, f, key in (("claude", mcp_claude, "mcpServers"), ("copilot", p.root / ".vscode" / "mcp.json", "servers")):
         try:
-            ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("ctxloop")
+            ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("lyractx")
         except Exception:
             ent = None
         if ent:
             c = str(ent.get("command", ""))
             if not os.path.isabs(c):
                 message(f"! {label}: server command is the bare `{c}`; apps started from the Dock/Start menu may not find it. "
-                      f"Re-run `ctxloop install` (without --portable) to write the full path.")
+                      f"Re-run `lyractx install` (without --portable) to write the full path.")
             elif not os.path.exists(c):
-                message(f"! {label}: server command {c} does not exist; re-run `ctxloop install`.")
+                message(f"! {label}: server command {c} does not exist; re-run `lyractx install`.")
     if not getattr(a, "no_probe", False):
-        from ctxloop.probe import probe_mcp
+        from lyractx.probe import probe_mcp
 
         for label, f, key in (("claude", mcp_claude, "mcpServers"), ("copilot", p.root / ".vscode" / "mcp.json", "servers")):
             try:
-                ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("ctxloop")
+                ent = json.loads(f.read_text(encoding="utf-8")).get(key, {}).get("lyractx")
             except Exception:
                 ent = None
             if not ent:
@@ -522,15 +522,15 @@ def cmd_doctor(a) -> int:
                 line(False, f"{label}: the MCP server does NOT work: {r['error']}", "fix the command in the config, then reload the app")
                 if r["stderr"]:
                     message("    server said: " + r["stderr"].replace("\n", "\n    "))
-        message("  If every server above starts but the assistant still has no ctxloop tools, the app has not started or trusted it:")
-        message("  Claude Code: run /mcp and approve it. VS Code: Command Palette > 'MCP: List Servers' > start/trust ctxloop, then 'Configure Tools'.")
+        message("  If every server above starts but the assistant still has no lyractx tools, the app has not started or trusted it:")
+        message("  Claude Code: run /mcp and approve it. VS Code: Command Palette > 'MCP: List Servers' > start/trust lyractx, then 'Configure Tools'.")
     hook_on = st.exists() and HOOK_MARK in st.read_text(encoding="utf-8", errors="ignore")
     message(f"{'✓' if hook_on else '·'} claude hook: {'installed' if hook_on else 'not installed'}  (mode: {p.config()['mode']})")
     message("\nAll good." if ok else "\nSome checks failed; see arrows above.")
     return 0 if ok else 1
 
 
-def main(argv=None, *, prog="ctxloop") -> int:
+def main(argv=None, *, prog="lyractx") -> int:
     common = _common()
     ap = argparse.ArgumentParser(prog=prog, description="Token-saving layer on top of Graphify.")
     ap.add_argument("--version", action="version", version=f"{prog} {__version__}")
@@ -544,9 +544,9 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp = add("init", cmd_init, "build graph + install integrations + benchmark + dashboard")
     sp.add_argument("--clients", default="all", help="claude,copilot,codex or all (default: all)")
     sp.add_argument("--dry-run", action="store_true")
-    sp.add_argument("--allow-tools", action="store_true", help="Claude Code: pre-approve the read-only ctxloop tools")
+    sp.add_argument("--allow-tools", action="store_true", help="Claude Code: pre-approve the read-only lyractx tools")
     sp.add_argument("--strict", action="store_true", help="hooks deny redirectable calls instead of nudging")
-    sp.add_argument("--portable", action="store_true", help="write bare `ctxloop` into configs (safe to commit) instead of this machine's path")
+    sp.add_argument("--portable", action="store_true", help="write bare `lyractx` into configs (safe to commit) instead of this machine's path")
     sp.add_argument("--codex-scope", choices=["project", "user"], default="project")
     sp.add_argument("--no-build", action="store_true")
     sp.add_argument("--no-bench", action="store_true")
@@ -555,7 +555,7 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp = add("build", cmd_build, "build or refresh the Graphify graph (code only, no LLM)")
     sp.add_argument("--force", action="store_true")
     sp = add("eval", cmd_eval, "compare keyword-only and hybrid retrieval on your own questions (needs the semantic index)")
-    sp.add_argument("--tasks", default=None, help="tasks.json with question + expect (default: .ctxloop/tasks.json)")
+    sp.add_argument("--tasks", default=None, help="tasks.json with question + expect (default: .lyractx/tasks.json)")
     sp = add("embed", cmd_embed, "build or refresh the optional semantic index (only changed symbols are re-embedded)")
     sp.add_argument("--force", action="store_true", help="re-embed everything")
     sp.add_argument("--status", action="store_true", help="show the index state and exit")
@@ -607,8 +607,8 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp.add_argument("--live", action="store_true", help="serve local interactive memory dashboard")
     sp.add_argument("--open", action="store_true")
     sp.add_argument("--bundle", metavar="DIR", help="write a self-contained folder (dashboard + graph.html) for sharing")
-    sp = add("ab", cmd_ab, "MEASURED A/B: same questions with and without ctxloop in headless Claude Code (real tokens and cost)")
-    sp.add_argument("--tasks", help="tasks JSON (default .ctxloop/tasks.json)")
+    sp = add("ab", cmd_ab, "MEASURED A/B: same questions with and without lyractx in headless Claude Code (real tokens and cost)")
+    sp.add_argument("--tasks", help="tasks JSON (default .lyractx/tasks.json)")
     sp.add_argument("--repeats", type=int, default=2, help="runs per task per arm (default 2; more = less noise)")
     sp.add_argument("--limit", type=int, help="only the first N tasks")
     sp.add_argument("--model", help="same model for both arms (default: your Claude Code default)")
@@ -618,8 +618,8 @@ def main(argv=None, *, prog="ctxloop") -> int:
     sp.add_argument("--keep", action="store_true", help="keep the temporary repo copies")
     sp.add_argument("--dry-run", action="store_true")
     sp.add_argument("--yes", action="store_true", help="confirm that this spends real usage")
-    sp = add("bench", cmd_bench, "offline benchmark: grep+read vs Graphify vs ctxloop")
-    sp.add_argument("--tasks", help="tasks JSON (default .ctxloop/tasks.json, auto-generated)")
+    sp = add("bench", cmd_bench, "offline benchmark: grep+read vs Graphify vs lyractx")
+    sp.add_argument("--tasks", help="tasks JSON (default .lyractx/tasks.json, auto-generated)")
     sp.add_argument("--init-tasks", action="store_true", help="(re)write starter tasks")
     sp.add_argument("--json", action="store_true")
     sp = add("demo", cmd_demo, "one command for a live demo: graph + benchmark + dashboard")

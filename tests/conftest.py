@@ -2,7 +2,7 @@ import textwrap
 
 import pytest
 
-from ctxloop.project import Project
+from lyractx.project import Project
 
 FILES = {
     "app/validators.py": '''

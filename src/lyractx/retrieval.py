@@ -1,7 +1,7 @@
 """Keyword-only vs hybrid (keyword + semantic) retrieval on the same questions.
 
 Run it on questions that do NOT use the code's own words (a `tasks.json` with `question` and `expect`):
-a task counts as found when every expected string appears in what `ctxloop_pack` returns.
+a task counts as found when every expected string appears in what `lyractx_pack` returns.
 """
 from __future__ import annotations
 
@@ -9,26 +9,26 @@ import json
 import os
 import time
 
-from ctxloop import semantic
-from ctxloop.bench import load_tasks
-from ctxloop.engine import Engine
-from ctxloop.project import Project
+from lyractx import semantic
+from lyractx.bench import load_tasks
+from lyractx.engine import Engine
+from lyractx.project import Project
 
 
 def _arm(project: Project, question: str, expect: list[str], hybrid: bool) -> dict:
-    prev = os.environ.get("CTXLOOP_SEMANTIC")
+    prev = os.environ.get("LYRACTX_SEMANTIC")
     if hybrid:
-        os.environ.pop("CTXLOOP_SEMANTIC", None)
+        os.environ.pop("LYRACTX_SEMANTIC", None)
     else:
-        os.environ["CTXLOOP_SEMANTIC"] = "off"
+        os.environ["LYRACTX_SEMANTIC"] = "off"
     try:
         eng = Engine(project.root, source="bench", auto_refresh=False)  # "bench" calls are kept out of the savings totals
         r = eng.pack(question)
     finally:
         if prev is None:
-            os.environ.pop("CTXLOOP_SEMANTIC", None)
+            os.environ.pop("LYRACTX_SEMANTIC", None)
         else:
-            os.environ["CTXLOOP_SEMANTIC"] = prev
+            os.environ["LYRACTX_SEMANTIC"] = prev
     text = r.text.lower() if r.ok else ""
     found = [e for e in expect if e.lower() in text]
     first = min((text.find(e.lower()) for e in found), default=-1)
@@ -40,7 +40,7 @@ def _arm(project: Project, question: str, expect: list[str], hybrid: bool) -> di
 def run_eval(root: str = ".", tasks_path: str | None = None, write: bool = True) -> dict:
     p = Project(root)
     if not semantic.has_index(p):
-        raise semantic.SemanticUnavailable("No semantic index yet. Run `ctxloop embed` first.")
+        raise semantic.SemanticUnavailable("No semantic index yet. Run `lyractx embed` first.")
     p.ensure_graph(False)
     rows = []
     for t in load_tasks(p, tasks_path):
@@ -57,8 +57,8 @@ def run_eval(root: str = ".", tasks_path: str | None = None, write: bool = True)
                    "keyword_tokens": sum(r["keyword"]["tokens"] for r in rows), "hybrid_tokens": sum(r["hybrid"]["tokens"] for r in rows)},
     }
     if write:
-        p.ctxloop_dir.mkdir(parents=True, exist_ok=True)
-        (p.ctxloop_dir / "retrieval.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+        p.lyractx_dir.mkdir(parents=True, exist_ok=True)
+        (p.lyractx_dir / "retrieval.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     return res
 
 

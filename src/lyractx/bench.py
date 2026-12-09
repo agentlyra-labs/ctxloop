@@ -4,10 +4,10 @@ For each task it prices three approaches and checks the answer is actually there
 
   naive       grep the terms, read the best-matching files in full (capped)   <- realistic baseline
   graphify    Graphify's own `query` (budgeted)                              <- graph map, no source code
-  ctxloop   pack / find+symbol / impact+symbol                             <- map + exact code
+  lyractx   pack / find+symbol / impact+symbol                             <- map + exact code
 
 Quality is checked, not assumed: a task counts as answered only when the
-expected symbol shows up in the output (and, for ctxloop, with its source).
+expected symbol shows up in the output (and, for lyractx, with its source).
 """
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ import re
 import time
 from pathlib import Path
 
-from ctxloop.baseline import Baseline, query_terms
-from ctxloop.engine import Engine
-from ctxloop.project import Project
-from ctxloop.tokens import count_tokens, method
+from lyractx.baseline import Baseline, query_terms
+from lyractx.engine import Engine
+from lyractx.project import Project
+from lyractx.tokens import count_tokens, method
 
 TYPES = ("understand", "impact", "locate")
 
@@ -47,7 +47,7 @@ def default_tasks(project: Project, n: int = 8) -> list[dict]:
     seen_files: dict[str, int] = {}
     picks = []
     idx = project.label_index()
-    from ctxloop.project import bare
+    from lyractx.project import bare
 
     for row in project.top_symbols(80):
         lab = _short(str(row["label"]))
@@ -74,7 +74,7 @@ def default_tasks(project: Project, n: int = 8) -> list[dict]:
 
 
 def load_tasks(project: Project, path: str | None) -> list[dict]:
-    p = Path(path) if path else project.ctxloop_dir / "tasks.json"
+    p = Path(path) if path else project.lyractx_dir / "tasks.json"
     if p.exists():
         data = json.loads(p.read_text(encoding="utf-8"))
         tasks = data["tasks"] if isinstance(data, dict) else data
@@ -87,8 +87,8 @@ def load_tasks(project: Project, path: str | None) -> list[dict]:
 
 
 def save_default_tasks(project: Project) -> Path:
-    project.ctxloop_dir.mkdir(parents=True, exist_ok=True)
-    p = project.ctxloop_dir / "tasks.json"
+    project.lyractx_dir.mkdir(parents=True, exist_ok=True)
+    p = project.lyractx_dir / "tasks.json"
     p.write_text(json.dumps({"_note": "Edit freely. type: understand | impact | locate. expect: symbol names that must appear in a correct answer.",
                              "tasks": default_tasks(project)}, indent=2) + "\n", encoding="utf-8")
     return p
@@ -139,23 +139,23 @@ def run_bench(root: str = ".", tasks_path: str | None = None, quiet: bool = Fals
         else:
             parts.append(e2.find(q, budget=1200))
             parts.append(e2.symbol(name))
-        ctxloop_text = "\n".join(r.text for r in parts if r.ok)
-        ctxloop_tokens = sum(r.returned for r in parts if r.ok)
-        has_code = "```" in ctxloop_text
-        ctxloop_hit = (all(x in ctxloop_text.lower() for x in expect) if expect else bool(ctxloop_tokens)) and has_code
+        lyractx_text = "\n".join(r.text for r in parts if r.ok)
+        lyractx_tokens = sum(r.returned for r in parts if r.ok)
+        has_code = "```" in lyractx_text
+        lyractx_hit = (all(x in lyractx_text.lower() for x in expect) if expect else bool(lyractx_tokens)) and has_code
         # second read of the same symbol in the same session
         again = e2.symbol(name)
         rows.append({
             "id": t["id"], "type": typ, "question": q, "expect": t.get("expect", []),
             "naive_tokens": naive_tokens, "naive_files": len(naive_files), "naive_hit": naive_hit,
             "graphify_tokens": gtokens, "graphify_hit": ghit, "graphify_read_tokens": gread_tokens,
-            "ctxloop_tokens": ctxloop_tokens, "ctxloop_hit": ctxloop_hit, "ctxloop_has_code": has_code,
+            "lyractx_tokens": lyractx_tokens, "lyractx_hit": lyractx_hit, "lyractx_has_code": has_code,
             "reread_tokens": again.returned if again.ok else None,
-            "reduction_vs_naive": round(naive_tokens / ctxloop_tokens, 1) if ctxloop_tokens else None,
+            "reduction_vs_naive": round(naive_tokens / lyractx_tokens, 1) if lyractx_tokens else None,
         })
-    ok = [r for r in rows if r["ctxloop_tokens"]]
+    ok = [r for r in rows if r["lyractx_tokens"]]
     tot_n = sum(r["naive_tokens"] for r in ok)
-    tot_c = sum(r["ctxloop_tokens"] for r in ok)
+    tot_c = sum(r["lyractx_tokens"] for r in ok)
     tot_g = sum(r["graphify_tokens"] for r in rows)
     tot_gr = sum(r["graphify_read_tokens"] for r in rows)
     result = {
@@ -167,21 +167,21 @@ def run_bench(root: str = ".", tasks_path: str | None = None, quiet: bool = Fals
         "corpus_tokens": corpus_tokens,
         "tasks": rows,
         "totals": {
-            "naive_tokens": tot_n, "ctxloop_tokens": tot_c, "graphify_tokens": tot_g, "graphify_read_tokens": tot_gr,
+            "naive_tokens": tot_n, "lyractx_tokens": tot_c, "graphify_tokens": tot_g, "graphify_read_tokens": tot_gr,
             "saved_vs_graphify_read_pct": round(100 * (tot_gr - tot_c) / tot_gr, 1) if tot_gr else 0.0,
             "saved_tokens": tot_n - tot_c,
             "saved_pct": round(100 * (tot_n - tot_c) / tot_n, 1) if tot_n else 0.0,
             "ratio": round(tot_n / tot_c, 1) if tot_c else 0.0,
             "vs_corpus_ratio": round(corpus_tokens / (tot_c / len(ok)), 1) if ok and tot_c else 0.0,
-            "answered": sum(1 for r in rows if r["ctxloop_hit"]),
+            "answered": sum(1 for r in rows if r["lyractx_hit"]),
             "naive_answered": sum(1 for r in rows if r["naive_hit"]),
             "graphify_answered": sum(1 for r in rows if r["graphify_hit"]),
             "tasks": len(rows),
             "seconds": round(time.time() - t0, 1),
         },
     }
-    p.ctxloop_dir.mkdir(parents=True, exist_ok=True)
-    (p.ctxloop_dir / "bench.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    p.lyractx_dir.mkdir(parents=True, exist_ok=True)
+    (p.lyractx_dir / "bench.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 
 
@@ -189,20 +189,20 @@ def format_table(res: dict) -> str:
     rows = res["tasks"]
     t = res["totals"]
     w = max(8, min(44, max(len(r["question"]) for r in rows)))
-    hdr = f"{'task':<{w}}  {'grep+read':>9}  {'graphify':>8}  {'gfy+read':>8}  {'ctxloop':>9}  {'saved':>6}  ok"
+    hdr = f"{'task':<{w}}  {'grep+read':>9}  {'graphify':>8}  {'gfy+read':>8}  {'lyractx':>9}  {'saved':>6}  ok"
     out = [hdr, "-" * len(hdr)]
     for r in rows:
-        saved = f"{100 * (1 - r['ctxloop_tokens'] / r['naive_tokens']):.0f}%" if r["naive_tokens"] and r["ctxloop_tokens"] else "-"
+        saved = f"{100 * (1 - r['lyractx_tokens'] / r['naive_tokens']):.0f}%" if r["naive_tokens"] and r["lyractx_tokens"] else "-"
         out.append(f"{r['question'][:w]:<{w}}  {r['naive_tokens']:>9,}  {r['graphify_tokens']:>8,}  {r['graphify_read_tokens']:>8,}  "
-                   f"{r['ctxloop_tokens']:>9,}  {saved:>6}  {'✓' if r['ctxloop_hit'] else '✗'}")
+                   f"{r['lyractx_tokens']:>9,}  {saved:>6}  {'✓' if r['lyractx_hit'] else '✗'}")
     out.append("-" * len(hdr))
     out.append(f"{'TOTAL':<{w}}  {t['naive_tokens']:>9,}  {t['graphify_tokens']:>8,}  {t['graphify_read_tokens']:>8,}  "
-               f"{t['ctxloop_tokens']:>9,}  {t['saved_pct']:>5}%  {t['answered']}/{t['tasks']}")
+               f"{t['lyractx_tokens']:>9,}  {t['saved_pct']:>5}%  {t['answered']}/{t['tasks']}")
     out.append(f"\ngrep+read  = {res['baseline_definition']} (what an agent does with no graph)")
     out.append("graphify   = Graphify `query` alone: a map with no source code")
     out.append("gfy+read   = that map, then reading the whole files its top hits point to (3 files max)")
-    out.append("ctxloop  = exact code, ranked and budgeted (pack / find+symbol / impact+symbol)")
+    out.append("lyractx  = exact code, ranked and budgeted (pack / find+symbol / impact+symbol)")
     out.append(f"Saved column is vs grep+read; vs graphify+read it is {t['saved_vs_graphify_read_pct']}%. Tokens: {res['token_method']}.")
-    out.append(f"Answered (expected symbol + source present): ctxloop {t['answered']}/{t['tasks']}, "
+    out.append(f"Answered (expected symbol + source present): lyractx {t['answered']}/{t['tasks']}, "
                f"grep+read {t['naive_answered']}/{t['tasks']}.")
     return "\n".join(out)

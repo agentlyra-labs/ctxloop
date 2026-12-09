@@ -9,12 +9,12 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ctxloop import ledger as _ledger
-from ctxloop import semantic
-from ctxloop.baseline import Baseline, query_terms
-from ctxloop.project import CODE_EXTS, GraphError, Project, parse_line
-from ctxloop.slicer import shorten_docstring, signature, slice_symbol
-from ctxloop.tokens import count_tokens
+from lyractx import ledger as _ledger
+from lyractx import semantic
+from lyractx.baseline import Baseline, query_terms
+from lyractx.project import CODE_EXTS, GraphError, Project, parse_line
+from lyractx.slicer import shorten_docstring, signature, slice_symbol
+from lyractx.tokens import count_tokens
 
 _FENCE = {".py": "python", ".pyi": "python", ".js": "javascript", ".jsx": "jsx", ".mjs": "javascript",
           ".ts": "typescript", ".tsx": "tsx", ".go": "go", ".rs": "rust", ".java": "java", ".c": "c",
@@ -45,7 +45,7 @@ class Engine:
     def __init__(self, root=".", session: str | None = None, source: str = "cli", auto_refresh: bool = True,
                  background: bool = False):
         self.p = Project(root)
-        self.ledger = _ledger.Ledger(self.p.ctxloop_dir)
+        self.ledger = _ledger.Ledger(self.p.lyractx_dir)
         self.base = Baseline(self.p)
         self.session = session or uuid.uuid4().hex[:8]
         self.source = source
@@ -103,7 +103,7 @@ class Engine:
             return self._fail(f"find failed: {type(e).__name__}: {e}")
         if text.startswith("No matching nodes"):
             return self._fail(text + " Try other keywords, or fall back to grep.")
-        text = text.rstrip() + "\n\n→ ctxloop_symbol(name) returns exact code; ctxloop_pack(task) returns a ready code bundle."
+        text = text.rstrip() + "\n\n→ lyractx_symbol(name) returns exact code; lyractx_pack(task) returns a ready code bundle."
         base, files = self.base.grep_read(query_terms(question))
         return self._finish("find", question, text, base, files)
 
@@ -423,13 +423,13 @@ class Engine:
         if support:
             parts += ["## Supporting code", *support]
         if sigs:
-            parts += ["## Signatures only (call ctxloop_symbol for full code)", *sigs]
+            parts += ["## Signatures only (call lyractx_symbol for full code)", *sigs]
         if related:
             parts += ["## Also related (names only)", *related]
         text = "\n\n".join(parts)
         cfg = self.p.config().get("memory", {})
         if isinstance(cfg, dict) and cfg.get("enabled") is True and self.source != "router":
-            from ctxloop.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
+            from lyractx.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
             import json
             context = cfg.get("context", "project")
             # Preserve code priority: memory may use only unused budget, capped at 20%.
@@ -537,24 +537,24 @@ class Engine:
             lines.append(f"L{ln:<5} {lab}{' [class]' if kind == 'class' else ''}")
         if len(rows) > limit:
             lines.append(f"… +{len(rows) - limit} more")
-        lines.append("→ ctxloop_symbol(name) for the code, or Read with offset/limit around a line.")
+        lines.append("→ lyractx_symbol(name) for the code, or Read with offset/limit around a line.")
         return self._finish("outline", path, "\n".join(lines), self.base.file_tokens(rel), [rel])
 
     # ------------------------------------------------------------ savings
     def route(self, task: str, client: str = "claude", running_tier: str | None = None, handoff: bool = False) -> Result:
         """Pick a model tier for the task, log the decision, and say what to do about it."""
-        from ctxloop import router
+        from lyractx import router
 
         cfg = router.config(self.p)
         sizing = Engine(self.p.root, session=self.session, source="router", auto_refresh=False).pack(task, budget=4000)
         r = router.decide(task, pack_files=len(sizing.files) if sizing.ok else 0,
                           pack_tokens=sizing.returned if sizing.ok else 0, cfg=cfg)
-        if running_tier == "auto":  # ctxloop itself launches the agent on the chosen tier, so the match is certain
+        if running_tier == "auto":  # lyractx itself launches the agent on the chosen tier, so the match is certain
             running_tier = r.tier
         status = router.status_of(r.tier, running_tier)
         acct = router.account(cfg, r, status)
         model = (cfg["models"].get(client) or {}).get(r.tier)
-        self.ledger.record(kind="route", tool="ctxloop_route", query=task[:200], tier=r.tier, score=r.score, status=status,
+        self.ledger.record(kind="route", tool="lyractx_route", query=task[:200], tier=r.tier, score=r.score, status=status,
                            client=client, running=running_tier, model=model, tokens_in=r.tokens_in,
                            tokens_out=r.tokens_out, reasons=r.reasons, handoff=handoff, source=self.source, session=self.session, **acct)
         lines = [f"route: {r.tier} (score {r.score})" + (f" -> {model}" if model else ""), "why: " + "; ".join(r.reasons)]
@@ -575,7 +575,7 @@ class Engine:
         s = _ledger.summarize(recs, self.p.config().get("price_per_mtok", 3.0), sources={"agent", "cli", "shell"})
         if not s["calls"]:
             return self._fail("No calls recorded yet.")
-        lines = [f"ctxloop savings: {s['calls']} calls · returned {s['returned']:,} tokens vs {s['baseline']:,} "
+        lines = [f"lyractx savings: {s['calls']} calls · returned {s['returned']:,} tokens vs {s['baseline']:,} "
                  f"for grep+read (baseline) → saved {s['saved']:,} tokens ({s['pct']}%), ≈ ${s['usd_saved']}."]
         for tool, t in sorted(s["by_tool"].items(), key=lambda kv: -(kv[1]["baseline"] - kv[1]["returned"])):
             lines.append(f"  {tool:<8} {t['calls']:>3} calls · {t['returned']:>7,} vs {t['baseline']:>8,} tokens")

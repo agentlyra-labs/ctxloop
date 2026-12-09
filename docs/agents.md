@@ -4,7 +4,7 @@
 
 ## What happens when you initialize?
 
-`ctxloop init` calls the Project Intelligence scanner. It looks for repository documentation and existing instructions under conventional folders such as:
+`lyractx init` calls the Project Intelligence scanner. It looks for repository documentation and existing instructions under conventional folders such as:
 
 ~~~text
 docs/architecture/       docs/api/            docs/design/
@@ -20,7 +20,7 @@ These are **examples**, not required folder names. The scanner checks additional
 It stores a bounded **path-and-category inventory** in:
 
 ~~~text
-.ctxloop/project-intelligence.json
+.lyractx/project-intelligence.json
 ~~~
 
 The generated agent instructions include a concise project-category summary and tell agents to load applicable docs only when needed.
@@ -29,8 +29,8 @@ The generated agent instructions include a concise project-category summary and 
 
 | Role | What it should do | What it should not do |
 |---|---|---|
-| `ctxloop-implementer` | Discover code and documents, implement, run tests, refresh the graph and assess reusable learning | Self-verify a memory or self-approve a skill |
-| `ctxloop-retriever` | Navigate code and relevant documents, retrieve verified memories and approved skills, return evidence | Edit code, run tests, record learnings, verify/approve |
+| `lyractx-implementer` | Discover code and documents, implement, run tests, refresh the graph and assess reusable learning | Self-verify a memory or self-approve a skill |
+| `lyractx-retriever` | Navigate code and relevant documents, retrieve verified memories and approved skills, return evidence | Edit code, run tests, record learnings, verify/approve |
 
 The roles are **not** newly trained models. Their names remain stable across repositories; their *project references* differ. The read-only boundary is defined in instructions, not a filesystem sandbox or tool permission mechanism.
 
@@ -46,18 +46,18 @@ The dashboard's **Project Intelligence** panel shows the discovered references. 
 
 ## Existing project files are preserved
 
-The installer merges MCP registration and adds marked instruction blocks. Ctxloop-generated specialist agent files are owned by Ctxloop; existing unrelated agent definitions should not be overwritten.
+The installer merges MCP registration and adds marked instruction blocks. LyraCtx-generated specialist agent files are owned by LyraCtx; existing unrelated agent definitions should not be overwritten.
 
 To refresh after adding new docs or workflows:
 
 ~~~bash
-ctxloop init --no-bench
+lyractx init --no-bench
 ~~~
 
 Restart your client so it reloads generated instructions.
 
 ## Trust and privacy
 
-Documents may contain conflicting instructions, old decisions, credentials, or untrusted text. Do not treat every document as an authorized instruction; apply the user's and platform's security rules. Ctxloop's inventory records filenames, not full document bodies. When an agent later loads content and sends it to an external provider, that content may leave the machine.
+Documents may contain conflicting instructions, old decisions, credentials, or untrusted text. Do not treat every document as an authorized instruction; apply the user's and platform's security rules. LyraCtx's inventory records filenames, not full document bodies. When an agent later loads content and sends it to an external provider, that content may leave the machine.
 
 [Architecture →](architecture.md) · [Troubleshooting →](troubleshooting.md)

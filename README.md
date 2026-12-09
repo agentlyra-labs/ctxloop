@@ -1,30 +1,30 @@
 <div align="center">
-  <img src="assets/ctxloop.png" alt="Ctxloop terminal wordmark, green with amber infinity mark" width="720">
+  <img src="assets/lyractx-banner.svg" alt="LyraCtx terminal wordmark, green with amber infinity mark" width="720">
 
   **Context that builds. Knowledge that stays.**
 
   Code context · Project intelligence · Evidence-backed memory
 </div>
 
-# Ctxloop
+# LyraCtx
 
-Ctxloop helps coding agents locate relevant code, discover project documentation, and reuse *verified* engineering knowledge without loading an entire repository into a conversation. It builds on [Graphify](https://github.com/Graphify-Labs/graphify) and supports Claude Code, Codex, and GitHub Copilot through MCP and generated project guidance.
+LyraCtx helps coding agents locate relevant code, discover project documentation, and reuse *verified* engineering knowledge without loading an entire repository into a conversation. It builds on [Graphify](https://github.com/Graphify-Labs/graphify) and supports Claude Code, Codex, and GitHub Copilot through MCP and generated project guidance.
 
-**The important distinction:** Ctxloop estimates *retrieval context* against a simulated grep-and-read baseline. It does **not** claim that this is your actual LLM token bill. For measured headless Claude usage, use the separate `ctxloop ab` workflow.
+**The important distinction:** LyraCtx estimates *retrieval context* against a simulated grep-and-read baseline. It does **not** claim that this is your actual LLM token bill. For measured headless Claude usage, use the separate `lyractx ab` workflow.
 
 ## Get started
 
 **Requirements:** Python 3.10+; Node.js 22.13+ and npm if using Memory Engine. A coding-agent client is optional for CLI use.
 
 ~~~bash
-pipx install ctxloop
+pipx install lyractx
 cd path/to/your-repository
-ctxloop init
-ctxloop doctor
-ctxloop report --open
+lyractx init
+lyractx doctor
+lyractx report --open
 ~~~
 
-`ctxloop init` builds the graph, installs supported agent integrations, initializes local Memory Engine when available, runs a repository benchmark, and writes a report. It can download the standalone Memory Engine dependency. To skip it or the benchmark, use `ctxloop init --no-memory --no-bench`.
+`lyractx init` builds the graph, installs supported agent integrations, initializes local Memory Engine when available, runs a repository benchmark, and writes a report. It can download the standalone Memory Engine dependency. To skip it or the benchmark, use `lyractx init --no-memory --no-bench`.
 
 The generated files stay project-local. Restart your coding-agent client to load the MCP server and agent instructions.
 
@@ -36,7 +36,7 @@ The generated files stay project-local. Restart your coding-agent client to load
 
 | Your question | Start here |
 |---|---|
-| What does Ctxloop do? | [Concepts in plain English](docs/concepts.md) |
+| What does LyraCtx do? | [Concepts in plain English](docs/concepts.md) |
 | How do I install and use it? | [Quickstart](docs/quickstart.md) |
 | How are my implementer and retriever customized? | [Project-aware agents](docs/agents.md) |
 | How does memory qualify, verify and become a skill? | [Learning and Memory Engine](docs/memory.md) |
@@ -47,15 +47,15 @@ The generated files stay project-local. Restart your coding-agent client to load
 
 ## Explore the current experience
 
-![Diagram of Ctxloop's current reports and project-intelligence areas; illustrative, not a benchmark screenshot](docs/img/report-map.svg)
+![Diagram of LyraCtx's current reports and project-intelligence areas; illustrative, not a benchmark screenshot](docs/img/report-map.svg)
 
 The illustration above is a **navigation guide**, not a captured run or a claim about savings. For your actual graph, metrics, qualification history and live activity, run:
 
 ~~~bash
-ctxloop report --live --open
+lyractx report --live --open
 ~~~
 
-The live report runs on your machine and includes a local Memory Engine console. Use it only in a trusted environment. The static report can be opened with `ctxloop report --open`.
+The live report runs on your machine and includes a local Memory Engine console. Use it only in a trusted environment. The static report can be opened with `lyractx report --open`.
 
 ## What is available today?
 
@@ -67,17 +67,17 @@ The live report runs on your machine and includes a local Memory Engine console.
 | Project-aware implementer and read-only retriever | Available | Generated instructions adapt to discovered references; enforcement is instruction-based |
 | Local Memory Engine and learning qualification | Available | Accepted learning becomes a **candidate**, not verified knowledge |
 | Approved skills in context packs | Available | Separate verification and approval; constrained by context budget |
-| Live activity events and interactive dashboard | Available | Only instrumented Ctxloop actions, not every agent action |
+| Live activity events and interactive dashboard | Available | Only instrumented LyraCtx actions, not every agent action |
 | Model-tier routing | Available, limited | Advisory for most clients; MCP cannot change a client's model |
 | Laya native / hybrid / graph context routing | **Experimental, opt-in** | Advisory only; not default or verified as beneficial |
 | End-to-end LLM token and cost savings | **Requires a measured A/B run** | Retrieval estimates are not provider usage records |
 
 ## Why this matters
 
-Graphify helps map code. Ctxloop uses the map to hand over targeted code, tracks project conventions and relevant historical learning, and exposes *where* estimated context may be saved **or wasted**. Sometimes a simple native file search is better. Ctxloop is not a replacement for your agent's reasoning, tests, review, or security policy.
+Graphify helps map code. LyraCtx uses the map to hand over targeted code, tracks project conventions and relevant historical learning, and exposes *where* estimated context may be saved **or wasted**. Sometimes a simple native file search is better. LyraCtx is not a replacement for your agent's reasoning, tests, review, or security policy.
 
 [Architecture →](docs/architecture.md) · [Metrics methodology →](docs/observability.md) · [Evaluation protocol →](docs/memory-evaluation.md)
 
 ## License
 
-Apache-2.0. Ctxloop is an independent project built on Graphify; see [NOTICE](NOTICE).
+Apache-2.0. LyraCtx is an independent project built on Graphify; see [NOTICE](NOTICE).

@@ -1,4 +1,4 @@
-name: Publish CtxLoop to npm
+name: Publish LyraCtx to npm
 on:
   workflow_dispatch:
 permissions:

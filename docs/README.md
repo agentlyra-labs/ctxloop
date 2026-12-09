@@ -1,4 +1,4 @@
-# Ctxloop handbook
+# LyraCtx handbook
 
 *An indexed, practical guide. Start with a chapter, not a 30-page README.*
 
@@ -8,7 +8,7 @@
 
 | I want to… | Read in this order |
 |---|---|
-| **Try Ctxloop in a real repository** | [Quickstart](quickstart.md) → [Your first workflow](workflow.md) → [Report](observability.md) |
+| **Try LyraCtx in a real repository** | [Quickstart](quickstart.md) → [Your first workflow](workflow.md) → [Report](observability.md) |
 | **Understand how it works** | [Concepts](concepts.md) → [Architecture](architecture.md) → [Routing](routing.md) |
 | **Use it with coding agents** | [Quickstart](quickstart.md) → [Project-aware agents](agents.md) → [Troubleshooting](troubleshooting.md) |
 | **Understand memory and skills** | [Memory](memory.md) → [Qualification and review](memory.md#qualification-gate) → [Evaluation](memory-evaluation.md) |

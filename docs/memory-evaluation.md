@@ -18,10 +18,10 @@ Store one JSON object per line with fields: `task`, `repeat`, `model`, `revision
 Analyze externally collected records with:
 
 ~~~bash
-python -m ctxloop.memory_eval results.jsonl
+python -m lyractx.memory_eval results.jsonl
 ~~~
 
-This analyzer **does not execute agent runs** or fabricate results. The existing `ctxloop ab` command compares only two arms for supported headless Claude Q&A; it is not a four-arm memory benchmark.
+This analyzer **does not execute agent runs** or fabricate results. The existing `lyractx ab` command compares only two arms for supported headless Claude Q&A; it is not a four-arm memory benchmark.
 
 Report test pass rate and quality alongside input/output tokens, elapsed time and cost. Use independent tests rather than merely checking whether the expected code symbol was found.
 

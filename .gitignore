@@ -219,7 +219,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# ctxloop / graphify output while developing
-/.ctxloop/
+# lyractx / graphify output while developing
+/.lyractx/
 /graphify-out/
 node_modules/

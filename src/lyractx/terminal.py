@@ -18,7 +18,7 @@ def message(text, role=None, *, file=None, **kwargs):
         clean = text.strip().lower()
         if clean.startswith(("error:", "✗", "could not", "some checks failed")):
             role = "error"
-        elif clean.startswith(("warning:", "!", "no graph", "another ctxloop", "skipped")) or "[dry-run]" in clean:
+        elif clean.startswith(("warning:", "!", "no graph", "another lyractx", "skipped")) or "[dry-run]" in clean:
             role = "warning"
         elif clean.startswith(("✓", "done.", "all good.", "graph ready", "graph is up to date", "dashboard written", "semantic index ready")):
             role = "success"
@@ -30,7 +30,7 @@ def message(text, role=None, *, file=None, **kwargs):
 
 
 def welcome(version, stream=None):
-    """Render the Ctxloop wordmark only on interactive, compatible terminals."""
+    """Render the LyraCtx wordmark only on interactive, compatible terminals."""
     import shutil
     stream = sys.stdout if stream is None else stream
     if not getattr(stream, "isatty", lambda: False)() or os.environ.get("CI"):
@@ -49,12 +49,12 @@ def welcome(version, stream=None):
     def out(line):
         print(line, file=stream)
     if width < 58 or os.environ.get("TERM") == "dumb":
-        out(paint(">_ Ctxloop", "success", stream) + "  v" + version)
+        out(paint(">_ LyraCtx", "success", stream) + "  v" + version)
         return
     try:
         "█╭─╮╰╯∞".encode(getattr(stream, "encoding", None) or "utf-8")
     except (UnicodeError, LookupError):
-        out(" >_ Ctxloop  v" + version)
+        out(" >_ LyraCtx  v" + version)
         return
     out("")
     out(paint("╭" + "─" * 54 + "╮", "success", stream))

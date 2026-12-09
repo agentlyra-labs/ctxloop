@@ -55,7 +55,7 @@ def probe_mcp(command: str, args: list[str], cwd: str, timeout: float = 25.0) ->
     res = {"ok": False, "error": "", "stderr": "", "tools": [], "seconds": 0.0}
     try:
         send({"jsonrpc": "2.0", "id": 1, "method": "initialize",
-              "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "ctxloop-doctor", "version": "0"}}})
+              "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "lyractx-doctor", "version": "0"}}})
         init = wait_for(1)
         if init is None:
             res["error"] = ("the server exited before answering" if proc.poll() is not None else f"no answer within {timeout:.0f}s")

@@ -1,4 +1,4 @@
-from ctxloop.activity import emit, recent, follow
+from lyractx.activity import emit, recent, follow
 
 def test_activity(tmp_path):
     assert recent(tmp_path) == []

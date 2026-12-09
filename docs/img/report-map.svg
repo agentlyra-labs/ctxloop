@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 620" role="img" aria-labelledby="title desc">
-<title id="title">Ctxloop report navigation map</title><desc id="desc">Illustrative arrangement of the current Ctxloop dashboard sections; no fabricated metrics or screenshots.</desc>
+<title id="title">LyraCtx report navigation map</title><desc id="desc">Illustrative arrangement of the current LyraCtx dashboard sections; no fabricated metrics or screenshots.</desc>
 <defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1710"/><stop offset="1" stop-color="#090f0d"/></linearGradient></defs>
 <rect width="1180" height="620" rx="18" fill="url(#bg)"/><rect x="12" y="12" width="1156" height="596" rx="13" stroke="#244331" fill="none"/>
 <rect x="30" y="32" width="220" height="540" rx="10" fill="#101e17" stroke="#2c4c37"/>
@@ -10,7 +10,7 @@
 <text x="56" y="243">Project Intelligence</text><text x="56" y="275">Memory Explorer</text><text x="56" y="307">Learning Qualification</text>
 <text x="56" y="339">Skills Library</text><text x="56" y="371">Retrieval Trace</text><text x="56" y="403">Benchmark</text><text x="56" y="435">Evaluations</text>
 </g>
-<g font-family="monospace"><text x="282" y="72" font-size="30" fill="#e7f3e9" font-weight="bold">Ctxloop</text>
+<g font-family="monospace"><text x="282" y="72" font-size="30" fill="#e7f3e9" font-weight="bold">LyraCtx</text>
 <rect x="430" y="43" width="205" height="32" rx="5" fill="#163523" stroke="#2c7245"/><text x="446" y="64" font-size="13" fill="#86e9a7">Observed calls (by source)</text>
 <text x="284" y="104" font-size="13" fill="#8fb09a">Repository-specific report • available sections</text>
 </g>
@@ -33,5 +33,5 @@
 <rect x="738" y="399" width="377" height="36" rx="6" fill="#183024"/><text x="753" y="422" font-size="13" fill="#94e7af">Retrieval and activity traces</text>
 <rect x="738" y="448" width="377" height="36" rx="6" fill="#183024"/><text x="753" y="471" font-size="13" fill="#94e7af">Offline benchmark / evaluation</text>
 </g>
-<text x="283" y="566" fill="#84a992" font-family="monospace" font-size="12">VISUAL GUIDE ONLY  •  Run ctxloop report --live --open for your real report.</text>
+<text x="283" y="566" fill="#84a992" font-family="monospace" font-size="12">VISUAL GUIDE ONLY  •  Run lyractx report --live --open for your real report.</text>
 </svg>

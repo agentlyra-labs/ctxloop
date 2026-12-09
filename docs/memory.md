@@ -20,7 +20,7 @@ An ordinary bug fix does not need to create reusable knowledge. **Recorded**, **
 
 ### Qualification gate
 
-The `ctxloop_memory_record` MCP tool now submits a **qualification assessment** to the standalone Memory Engine instead of directly writing every requested learning.
+The `lyractx_memory_record` MCP tool now submits a **qualification assessment** to the standalone Memory Engine instead of directly writing every requested learning.
 
 It accepts a type, title, learning statement, evidence references, and the agent's boolean assessment of:
 
@@ -51,12 +51,12 @@ Outcomes include `eligible`, `duplicate`, `missing_evidence`, `unsafe_content` a
 See the result:
 
 ~~~bash
-ctxloop learning
-ctxloop learning --json
-ctxloop logs --learning
+lyractx learning
+lyractx learning --json
+lyractx logs --learning
 ~~~
 
-**Important:** Direct use of the standalone Memory Engine's legacy `record` operation is separate from this Ctxloop qualification path. Do not assume it enforces the same gate.
+**Important:** Direct use of the standalone Memory Engine's legacy `record` operation is separate from this LyraCtx qualification path. Do not assume it enforces the same gate.
 
 ## Verification is a separate responsibility
 
@@ -66,18 +66,18 @@ Verified memories may be retrieved for relevant tasks. A skill proposal requires
 
 ## How memory enters a context pack
 
-Ctxloop favors **current code**. If local memory is enabled, `ctxloop pack` may append eligible verified memories and approved skills only within unused budget, with a combined cap of **20%** of the requested pack budget. If Memory Engine is unavailable, code retrieval should continue.
+LyraCtx favors **current code**. If local memory is enabled, `lyractx pack` may append eligible verified memories and approved skills only within unused budget, with a combined cap of **20%** of the requested pack budget. If Memory Engine is unavailable, code retrieval should continue.
 
 Memory text is *historical context*, not guaranteed current truth.
 
 ## Where it lives
 
 - Local engine data: `.memory-engine/memory/memory.db`
-- Local runtime dependency (when installed by Ctxloop): `.ctxloop/memory-runtime/`
+- Local runtime dependency (when installed by LyraCtx): `.lyractx/memory-runtime/`
 - Learning assessment history: in the Memory Engine database
-- Report: `ctxloop report --live --open` → **Learning Qualification**, **Memory Explorer**, **Skills Library**
+- Report: `lyractx report --live --open` → **Learning Qualification**, **Memory Explorer**, **Skills Library**
 
-Memory Engine requires Node.js **22.13+**. Initialization can fail open if npm is unavailable. Enablement is preserved in `.ctxloop/config.json`; setting `memory.enabled` to `false` disables enrichment.
+Memory Engine requires Node.js **22.13+**. Initialization can fail open if npm is unavailable. Enablement is preserved in `.lyractx/config.json`; setting `memory.enabled` to `false` disables enrichment.
 
 **Do not place secrets in learnings.** Project-local storage does not mean external LLMs will never receive retrieved memories.
 

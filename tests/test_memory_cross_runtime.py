@@ -4,10 +4,10 @@ import shutil
 
 import pytest
 
-from ctxloop.memory_client import MemoryClient, MemoryRequestError
+from lyractx.memory_client import MemoryClient, MemoryRequestError
 
 
-@pytest.mark.skipif(os.environ.get("CTXLOOP_TEST_MEMORY_ENGINE") != "1",
+@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_MEMORY_ENGINE") != "1",
                     reason="requires independently installed Memory Engine")
 def test_real_memory_engine(tmp_path):
     assert shutil.which("memory-engine"), "Memory Engine CLI must be installed"
@@ -37,17 +37,17 @@ def test_real_memory_engine(tmp_path):
     assert client.retrieve("pagination", "project") == []
 
 
-@pytest.mark.skipif(os.environ.get("CTXLOOP_TEST_MEMORY_ENGINE") != "1",
+@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_MEMORY_ENGINE") != "1",
                     reason="requires independently installed Memory Engine")
 def test_real_memory_context_pack(repo, tmp_path):
     import json
-    from ctxloop.engine import Engine
-    from ctxloop.ledger import summarize_memory
+    from lyractx.engine import Engine
+    from lyractx.ledger import summarize_memory
 
     root = tmp_path / "copy"
     shutil.copytree(repo, root, ignore=shutil.ignore_patterns(".memory-engine"))
     engine = Engine(root, auto_refresh=False)
-    config = engine.p.ctxloop_dir / "config.json"
+    config = engine.p.lyractx_dir / "config.json"
     config.write_text(json.dumps({"memory": {"enabled": True, "context": "project", "skills": True}}))
     client = MemoryClient(root)
     item = client.request("record", value={
@@ -86,7 +86,7 @@ def test_real_memory_context_pack(repo, tmp_path):
     assert item["id"] not in Engine(root, auto_refresh=False).pack("validate email", budget=8000).text
 
 
-@pytest.mark.skipif(os.environ.get("CTXLOOP_TEST_MEMORY_ENGINE") != "1",
+@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_MEMORY_ENGINE") != "1",
                     reason="requires independently installed Memory Engine")
 def test_qualification_bridge(tmp_path):
     client = MemoryClient(tmp_path)

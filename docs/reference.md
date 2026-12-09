@@ -2,80 +2,80 @@
 
 [← Contents](README.md) · [Next: Troubleshooting →](troubleshooting.md)
 
-All commands run from a repository root unless given `--root PATH` on the relevant subcommand. Always run `ctxloop COMMAND --help` for version-specific flags.
+All commands run from a repository root unless given `--root PATH` on the relevant subcommand. Always run `lyractx COMMAND --help` for version-specific flags.
 
 ## Setup and maintenance
 
 | Command | Purpose |
 |---|---|
-| `ctxloop --version` | Print installed Python Ctxloop version |
-| `ctxloop init` | Build graph, install integrations, initialize memory, benchmark and report |
-| `ctxloop init --no-memory --no-bench` | Skip local memory setup and offline benchmark |
-| `ctxloop install --clients claude,copilot,codex` | Install integrations without whole init workflow |
-| `ctxloop uninstall --clients claude,copilot,codex` | Remove owned integrations |
-| `ctxloop doctor` | Diagnose dependencies, indexes, integrations and MCP probes |
-| `ctxloop build` | Refresh the graph after source changes |
-| `ctxloop build --force` | Rebuild regardless of usual freshness checks |
-| `ctxloop status` | Show project/graph status |
-| `ctxloop embed` / `ctxloop embed --status` | Optional semantic index, when dependencies are present |
+| `lyractx --version` | Print installed Python LyraCtx version |
+| `lyractx init` | Build graph, install integrations, initialize memory, benchmark and report |
+| `lyractx init --no-memory --no-bench` | Skip local memory setup and offline benchmark |
+| `lyractx install --clients claude,copilot,codex` | Install integrations without whole init workflow |
+| `lyractx uninstall --clients claude,copilot,codex` | Remove owned integrations |
+| `lyractx doctor` | Diagnose dependencies, indexes, integrations and MCP probes |
+| `lyractx build` | Refresh the graph after source changes |
+| `lyractx build --force` | Rebuild regardless of usual freshness checks |
+| `lyractx status` | Show project/graph status |
+| `lyractx embed` / `lyractx embed --status` | Optional semantic index, when dependencies are present |
 
 ## Code and context
 
 | Command | Purpose |
 |---|---|
-| `ctxloop find "question"` | Locate code symbols and relationships |
-| `ctxloop symbol "Name"` | Return one code definition and neighbours |
-| `ctxloop outline "path"` | List symbols in a file |
-| `ctxloop impact "Name"` | Dependency / blast-radius lookup |
-| `ctxloop pack "task" --budget 1500` | Produce a bounded context bundle |
-| `ctxloop run -- pytest -q` | Run a shell command while compressing noisy output |
-| `ctxloop eval --tasks tasks.json` | Evaluate optional keyword/hybrid lookup |
+| `lyractx find "question"` | Locate code symbols and relationships |
+| `lyractx symbol "Name"` | Return one code definition and neighbours |
+| `lyractx outline "path"` | List symbols in a file |
+| `lyractx impact "Name"` | Dependency / blast-radius lookup |
+| `lyractx pack "task" --budget 1500` | Produce a bounded context bundle |
+| `lyractx run -- pytest -q` | Run a shell command while compressing noisy output |
+| `lyractx eval --tasks tasks.json` | Evaluate optional keyword/hybrid lookup |
 
 ## Dashboard, learning and activity
 
 | Command | Purpose |
 |---|---|
-| `ctxloop report --open` | Write and open static HTML dashboard |
-| `ctxloop report --live --open` | Serve local interactive report and Memory Engine console |
-| `ctxloop report --bundle DIR` | Export static self-contained report bundle |
-| `ctxloop stats` / `ctxloop stats --json` | Summarize recorded retrieval estimates |
-| `ctxloop learning` / `ctxloop learning --json` | Recent qualification decisions |
-| `ctxloop logs` | Recent instrumented events |
-| `ctxloop logs --follow` | Keep watching the event stream |
-| `ctxloop logs --learning` / `--memory` / `--graph` / `--errors` | Filter event categories or errors |
+| `lyractx report --open` | Write and open static HTML dashboard |
+| `lyractx report --live --open` | Serve local interactive report and Memory Engine console |
+| `lyractx report --bundle DIR` | Export static self-contained report bundle |
+| `lyractx stats` / `lyractx stats --json` | Summarize recorded retrieval estimates |
+| `lyractx learning` / `lyractx learning --json` | Recent qualification decisions |
+| `lyractx logs` | Recent instrumented events |
+| `lyractx logs --follow` | Keep watching the event stream |
+| `lyractx logs --learning` / `--memory` / `--graph` / `--errors` | Filter event categories or errors |
 
-`ctxloop logs --follow` runs in a terminal by choice; `init` does not start a blocking watcher.
+`lyractx logs --follow` runs in a terminal by choice; `init` does not start a blocking watcher.
 
 ## Model tier, benchmarking and demonstrations
 
 | Command | Purpose |
 |---|---|
-| `ctxloop route "task"` | Recommend LLM tier; not automatic session switching |
-| `ctxloop codex "task"` | Launch configured Codex model tier via `codex exec` |
-| `ctxloop usage` | Summarize supported Claude Code model transcripts |
-| `ctxloop bench` | **Offline** simulated retrieval benchmark |
-| `ctxloop bench --json` | Structured offline benchmark results |
-| `ctxloop ab --dry-run` | Preview **measured** headless Claude comparison |
-| `ctxloop ab --yes` | Execute paid A/B runs; obey configured limits |
-| `ctxloop demo --open` | Build/show a local demonstration with offline benchmark |
+| `lyractx route "task"` | Recommend LLM tier; not automatic session switching |
+| `lyractx codex "task"` | Launch configured Codex model tier via `codex exec` |
+| `lyractx usage` | Summarize supported Claude Code model transcripts |
+| `lyractx bench` | **Offline** simulated retrieval benchmark |
+| `lyractx bench --json` | Structured offline benchmark results |
+| `lyractx ab --dry-run` | Preview **measured** headless Claude comparison |
+| `lyractx ab --yes` | Execute paid A/B runs; obey configured limits |
+| `lyractx demo --open` | Build/show a local demonstration with offline benchmark |
 
 ## MCP tools exposed to compatible clients
 
 | Tool | Use |
 |---|---|
-| `ctxloop_pack` | Relevant code bundle |
-| `ctxloop_find` | Find matching symbols |
-| `ctxloop_symbol` | Exact symbol source |
-| `ctxloop_impact` | Dependency relationships |
-| `ctxloop_outline` | File symbol map |
-| `ctxloop_route` | Model-tier recommendation |
-| `ctxloop_savings` | Context estimate summary |
-| `ctxloop_context_route` | **Experimental** optional Laya context-strategy advisor |
-| `ctxloop_memory_search` | Historical memory search; may include candidates |
-| `ctxloop_memory_record` | Learning **qualification** and candidate creation if accepted |
-| `ctxloop_memory_stats` | Memory status counts |
-| `ctxloop_skill_propose` | Propose a skill (not approve) |
-| `ctxloop_skill_list` / `ctxloop_skill_inspect` | Review skill proposals |
+| `lyractx_pack` | Relevant code bundle |
+| `lyractx_find` | Find matching symbols |
+| `lyractx_symbol` | Exact symbol source |
+| `lyractx_impact` | Dependency relationships |
+| `lyractx_outline` | File symbol map |
+| `lyractx_route` | Model-tier recommendation |
+| `lyractx_savings` | Context estimate summary |
+| `lyractx_context_route` | **Experimental** optional Laya context-strategy advisor |
+| `lyractx_memory_search` | Historical memory search; may include candidates |
+| `lyractx_memory_record` | Learning **qualification** and candidate creation if accepted |
+| `lyractx_memory_stats` | Memory status counts |
+| `lyractx_skill_propose` | Propose a skill (not approve) |
+| `lyractx_skill_list` / `lyractx_skill_inspect` | Review skill proposals |
 
 The MCP tool names and the terminal CLI names are different interfaces to the same installed project. Some workflows (memory verification or skill approval) intentionally require the standalone Memory Engine or live console and are **not** exposed as self-approval MCP calls.
 

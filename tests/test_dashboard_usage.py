@@ -1,11 +1,11 @@
-from ctxloop.dashboard import build_html
-from ctxloop.ledger import Ledger
-from ctxloop.project import Project
+from lyractx.dashboard import build_html
+from lyractx.ledger import Ledger
+from lyractx.project import Project
 
 
 def test_benchmark_only_dashboard(tmp_path):
     project = Project(tmp_path)
-    Ledger(project.ctxloop_dir).record(kind="call", source="bench", tool="pack",
+    Ledger(project.lyractx_dir).record(kind="call", source="bench", tool="pack",
                                       returned=100, baseline=1000)
     html = build_html(project, "graph.html")
     overview = html.split('id="top">', 1)[1].split('</main>', 1)[0].split('id="tokens"', 1)[0]
@@ -18,7 +18,7 @@ def test_benchmark_only_dashboard(tmp_path):
 
 def test_live_usage_excludes_benchmark(tmp_path):
     project = Project(tmp_path)
-    ledger = Ledger(project.ctxloop_dir)
+    ledger = Ledger(project.lyractx_dir)
     ledger.record(kind="call", source="bench", tool="pack", returned=100, baseline=1000)
     ledger.record(kind="call", source="agent", tool="pack", returned=10, baseline=30)
     html = build_html(project, "graph.html")

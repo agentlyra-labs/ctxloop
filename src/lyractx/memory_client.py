@@ -31,7 +31,7 @@ class MemoryClient:
     def request(self, operation: str, **params: Any) -> Any:
         command = shutil.which(self.executable)
         if self.executable == "memory-engine":
-            local = self.root / ".ctxloop" / "memory-runtime" / "node_modules" / ".bin" / ("memory-engine.cmd" if os.name == "nt" else "memory-engine")
+            local = self.root / ".lyractx" / "memory-runtime" / "node_modules" / ".bin" / ("memory-engine.cmd" if os.name == "nt" else "memory-engine")
             if local.is_file():
                 command = str(local)
         if command is None:
@@ -76,7 +76,7 @@ MEMORY_PACKAGE = "https://github.com/naubadnithinkumar/memory-engine/archive/e4b
 
 def initialize_memory(project) -> str:
     """Initialize project memory without replacing existing configuration or data."""
-    path = project.ctxloop_dir / "config.json"
+    path = project.lyractx_dir / "config.json"
     project.write_default_config()
     cfg = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(cfg, dict):
@@ -93,7 +93,7 @@ def initialize_memory(project) -> str:
         npm = shutil.which("npm")
         if not npm:
             raise MemoryUnavailable("Memory setup requires Node.js 22.13+ and npm")
-        prefix = project.ctxloop_dir / "memory-runtime"
+        prefix = project.lyractx_dir / "memory-runtime"
         prefix.mkdir(parents=True, exist_ok=True)
         try:
             subprocess.run([npm, "install", "--prefix", str(prefix), "--no-audit",
