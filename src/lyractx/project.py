@@ -20,7 +20,7 @@ CODE_EXTS = {
 }
 IGNORE_DIRS = {
     ".git", "node_modules", "venv", ".venv", "env", "__pycache__", "dist", "build",
-    "graphify-out", ".lyractx", ".ctxloop", ".graphsnip", ".next", ".nuxt", "target", "vendor", ".tox",
+    "graphify-out", ".lyractx", ".next", ".nuxt", "target", "vendor", ".tox",
     ".mypy_cache", ".pytest_cache", ".idea", ".vscode", "coverage", ".gradle", "Pods",
 }
 MAX_FILE_BYTES = 400_000
@@ -36,10 +36,6 @@ def parse_line(loc) -> int | None:
     return int(m.group(1)) if m else None
 
 
-# Predecessor state directories, migrated non-destructively (renamed only when .lyractx is absent).
-LEGACY_STATE_DIRS = (".ctxloop", ".graphsnip")
-
-
 class Project:
     def __init__(self, root: str | os.PathLike = "."):
         self.root = Path(root).resolve()
@@ -48,15 +44,6 @@ class Project:
         self.graph_html = self.graph_dir / "graph.html"
         self.report_md = self.graph_dir / "GRAPH_REPORT.md"
         self.lyractx_dir = self.root / ".lyractx"
-        if not self.lyractx_dir.exists():
-            for legacy_name in LEGACY_STATE_DIRS:
-                legacy_dir = self.root / legacy_name
-                if legacy_dir.is_dir():
-                    try:
-                        legacy_dir.rename(self.lyractx_dir)
-                    except OSError as exc:
-                        raise OSError("Could not migrate project data to .lyractx; existing files were preserved") from exc
-                    break
         self._graph = None
         self._graph_mtime = 0.0
         self._files: list[Path] | None = None

@@ -14,9 +14,8 @@ from lyractx.project import Project
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY = re.compile(r"ctx[_-]?loop|graphsnip|\bgs_", re.IGNORECASE)
-# Files that may name predecessors: explicit migration logic, its tests, the migration guide, the report.
-ALLOWED = {"src/lyractx/installer.py", "src/lyractx/project.py", "tests/test_migration.py",
-           "tests/test_rebrand.py", "tests/test_documentation.py", "docs/migration.md", "REBRAND_REPORT.md"}
+# Only the rebrand report and this audit may spell the old names.
+ALLOWED = {"REBRAND_REPORT.md", "tests/test_rebrand.py"}
 
 
 def test_version_and_help_use_new_identity(capsys):
