@@ -234,16 +234,15 @@ CSS = """
 
 :root{
   color-scheme:dark;
-  --surface-1:#235f3a;--surface-2:#356749;--surface-3:#12241a;--surface-4:#121d18;--surface-5:#173322;--surface-6:#2f7045;--surface-7:#2b2418;--surface-8:#66512c;--surface-9:#12261a;--surface-10:#366d46;--surface-11:#17231c;--surface-12:#a8f0c0;--surface-13:#1b3023;--surface-14:#2b4d38;--surface-15:#345a40;--surface-16:#14241a;--surface-17:#1e3525;--surface-18:#9bffba;--surface-19:#15271b;--surface-20:#407650;--surface-21:#387b4e;--surface-22:#142b1d;--surface-23:#17211c;--surface-24:#37764d;--surface-25:#183322;--surface-26:#715a34;--surface-27:#302719;--surface-28:#0e1713;--surface-29:#4a7858;--surface-30:#1a3723;--surface-31:#0c1510;--surface-32:#0b130e;--surface-33:#306441;--surface-34:#16301e;
-  --bg:#090f0d;--card:#111a17;--ink:#e5eee8;--mut:#92a59a;--line:#2a3930;
-  --brand:#63e58e;--brand2:#63e58e;--grep:#8d9991;--gfy:#78a3b6;
-  --gfyread:#c0a876;--cg:#63e58e;--bad:#f18b81;--ok:#77e6a0;--warn:#efc073;
+  --surface-1:#4c3d8f;--surface-2:#3a3f66;--surface-3:#1a1f3a;--surface-4:#151a30;--surface-5:#241f47;--surface-6:#4c3f8a;--surface-7:#2b2414;--surface-8:#6b5420;--surface-9:#171c38;--surface-10:#3f3a78;--surface-11:#161b33;--surface-12:#c4b5fd;--surface-13:#1a1f3a;--surface-14:#2c3358;--surface-15:#3d3f7a;--surface-16:#161a33;--surface-17:#1e2347;--surface-18:#c4b5fd;--surface-19:#151a35;--surface-20:#5a4fb0;--surface-21:#5b4bb8;--surface-22:#1c1a40;--surface-23:#151a30;--surface-24:#1f6f55;--surface-25:#112a2a;--surface-26:#7a6224;--surface-27:#2b2414;--surface-28:#0f1326;--surface-29:#5a5aa0;--surface-30:#221e4a;--surface-31:#0c1020;--surface-32:#0b0f1e;--surface-33:#4a4290;--surface-34:#1c1a40;
+  --bg:#101426;--card:#161b33;--ink:#E2E8F0;--mut:#94A3B8;--line:#262c4a;--brand:#A78BFA;--brand2:#38BDF8;--grep:#64748b;--gfy:#38BDF8;--gfyread:#FBBF24;--cg:#A78BFA;--bad:#F87171;--ok:#34D399;--warn:#FBBF24;
+  --font-ui:system-ui,-apple-system,'Segoe UI',Inter,Roboto,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:60px}
 body{
   margin:0;background:var(--bg);color:var(--ink);
-  font:13.5px/1.65 ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+  font:14px/1.6 var(--font-ui);
   -webkit-font-smoothing:antialiased;
 }
 ::selection{background:var(--surface-1);color:#fff}
@@ -254,11 +253,10 @@ header{
 }
 .brand{display:flex;align-items:center;gap:14px;min-width:0}
 .logo{
-  width:46px;height:46px;flex-shrink:0;border-radius:7px;border:1px solid var(--surface-2);
+  width:44px;height:44px;flex-shrink:0;border-radius:8px;border:1px solid var(--surface-2);
   background:var(--surface-3);display:grid;place-items:center;color:var(--brand);
-  font-size:19px;font-weight:750;letter-spacing:-3px;padding-right:4px;
 }
-h1{font-size:24px;line-height:1.25;margin:0 0 7px;letter-spacing:-.05em;font-weight:760}
+h1{font-size:24px;line-height:1.25;margin:0 0 7px;letter-spacing:-.05em;font-weight:700}
 h2{font-size:15px;line-height:1.4;margin:0 0 5px;font-weight:740;letter-spacing:-.02em}
 .sub{color:var(--mut);font-size:12px;line-height:1.65}
 .chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
@@ -306,6 +304,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr:hover{background:var(--surface-11)}
 .ok{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
 .muted{color:var(--mut)}
+code,.k-v,td.r,.chip b{font-family:var(--font-mono)}
 code{color:var(--surface-12);background:var(--surface-13);border:1px solid var(--surface-14);padding:1px 5px;border-radius:3px;font-size:12px;overflow-wrap:anywhere}
 iframe{width:100%;height:550px;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
 .btn{display:inline-block;border:1px solid var(--surface-15);border-radius:5px;padding:6px 12px;font:inherit;font-size:12px;color:var(--brand);text-decoration:none;background:var(--surface-16)}
@@ -383,11 +382,12 @@ footer{color:var(--mut);font-size:11.5px;margin-top:25px;border-top:1px solid va
   iframe{height:410px}
 }
 @media(max-width:420px){.grid4,.views #memory .grid4{grid-template-columns:1fr}}
+@media(min-width:721px){#top{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 .theme-toggle{cursor:pointer;white-space:nowrap}
-:root[data-color-theme="light"]{color-scheme:light;--bg:#f4f6f2;--card:#ffffff;--ink:#203029;--mut:#53675b;--line:#cbd7ce;--brand:#176b38;--brand2:#176b38;--grep:#64756b;--gfy:#356d87;--gfyread:#896422;--cg:#218344;--bad:#a52d2d;--ok:#176b38;--warn:#805410;--surface-1:#247343;--surface-2:#9bbfa5;--surface-3:#e5f2e8;--surface-4:#edf2ee;--surface-5:#e1f1e5;--surface-6:#9bc4a5;--surface-7:#fff4df;--surface-8:#d4b67e;--surface-9:#e7f4e9;--surface-10:#a0c5a9;--surface-11:#edf3ee;--surface-12:#185c32;--surface-13:#e6f0e8;--surface-14:#c3d8c8;--surface-15:#a8c5af;--surface-16:#eaf3eb;--surface-17:#dbece0;--surface-18:#104c29;--surface-19:#e8f3e9;--surface-20:#659b73;--surface-21:#87b394;--surface-22:#e1f0e5;--surface-23:#edf2ee;--surface-24:#87b394;--surface-25:#e1f0e5;--surface-26:#c4a36b;--surface-27:#fff3dd;--surface-28:#f5f7f4;--surface-29:#719c7b;--surface-30:#dceee1;--surface-31:#fafbf9;--surface-32:#f3f6f2;--surface-33:#91b99b;--surface-34:#e1f0e5;}
-@media print{:root,:root[data-color-theme="dark"],:root[data-color-theme="light"]{color-scheme:light;--bg:#f4f6f2;--card:#ffffff;--ink:#203029;--mut:#53675b;--line:#cbd7ce;--brand:#176b38;--brand2:#176b38;--grep:#64756b;--gfy:#356d87;--gfyread:#896422;--cg:#218344;--bad:#a52d2d;--ok:#176b38;--warn:#805410;--surface-1:#247343;--surface-2:#9bbfa5;--surface-3:#e5f2e8;--surface-4:#edf2ee;--surface-5:#e1f1e5;--surface-6:#9bc4a5;--surface-7:#fff4df;--surface-8:#d4b67e;--surface-9:#e7f4e9;--surface-10:#a0c5a9;--surface-11:#edf3ee;--surface-12:#185c32;--surface-13:#e6f0e8;--surface-14:#c3d8c8;--surface-15:#a8c5af;--surface-16:#eaf3eb;--surface-17:#dbece0;--surface-18:#104c29;--surface-19:#e8f3e9;--surface-20:#659b73;--surface-21:#87b394;--surface-22:#e1f0e5;--surface-23:#edf2ee;--surface-24:#87b394;--surface-25:#e1f0e5;--surface-26:#c4a36b;--surface-27:#fff3dd;--surface-28:#f5f7f4;--surface-29:#719c7b;--surface-30:#dceee1;--surface-31:#fafbf9;--surface-32:#f3f6f2;--surface-33:#91b99b;--surface-34:#e1f0e5;} .nav,.theme-toggle{display:none}.wrap{max-width:100%;padding:0}.card,.kpi{break-inside:avoid}}
+:root[data-color-theme="light"]{color-scheme:light;--bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--mut:#475569;--line:#cbd5e1;--brand:#6d28d9;--brand2:#0369a1;--grep:#64748b;--gfy:#0369a1;--gfyread:#b45309;--cg:#6d28d9;--bad:#b91c1c;--ok:#047857;--warn:#92400e;--surface-1:#6d28d9;--surface-2:#c4b5fd;--surface-3:#f3efff;--surface-4:#f1f5f9;--surface-5:#ede9fe;--surface-6:#c4b5fd;--surface-7:#fffbeb;--surface-8:#d6b45e;--surface-9:#f5f3ff;--surface-10:#c4b5fd;--surface-11:#f1f5f9;--surface-12:#5b21b6;--surface-13:#f1f5f9;--surface-14:#cbd5e1;--surface-15:#c4b5fd;--surface-16:#f5f3ff;--surface-17:#ede9fe;--surface-18:#4c1d95;--surface-19:#f5f3ff;--surface-20:#8b5cf6;--surface-21:#a78bfa;--surface-22:#ede9fe;--surface-23:#f1f5f9;--surface-24:#6ee7b7;--surface-25:#ecfdf5;--surface-26:#e0b94f;--surface-27:#fffbeb;--surface-28:#f8fafc;--surface-29:#a78bfa;--surface-30:#ede9fe;--surface-31:#ffffff;--surface-32:#f8fafc;--surface-33:#a78bfa;--surface-34:#ede9fe;}
+@media print{:root,:root[data-color-theme="dark"],:root[data-color-theme="light"]{color-scheme:light;--bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--mut:#475569;--line:#cbd5e1;--brand:#6d28d9;--brand2:#0369a1;--grep:#64748b;--gfy:#0369a1;--gfyread:#b45309;--cg:#6d28d9;--bad:#b91c1c;--ok:#047857;--warn:#92400e;--surface-1:#6d28d9;--surface-2:#c4b5fd;--surface-3:#f3efff;--surface-4:#f1f5f9;--surface-5:#ede9fe;--surface-6:#c4b5fd;--surface-7:#fffbeb;--surface-8:#d6b45e;--surface-9:#f5f3ff;--surface-10:#c4b5fd;--surface-11:#f1f5f9;--surface-12:#5b21b6;--surface-13:#f1f5f9;--surface-14:#cbd5e1;--surface-15:#c4b5fd;--surface-16:#f5f3ff;--surface-17:#ede9fe;--surface-18:#4c1d95;--surface-19:#f5f3ff;--surface-20:#8b5cf6;--surface-21:#a78bfa;--surface-22:#ede9fe;--surface-23:#f1f5f9;--surface-24:#6ee7b7;--surface-25:#ecfdf5;--surface-26:#e0b94f;--surface-27:#fffbeb;--surface-28:#f8fafc;--surface-29:#a78bfa;--surface-30:#ede9fe;--surface-31:#ffffff;--surface-32:#f8fafc;--surface-33:#a78bfa;--surface-34:#ede9fe;} .nav,.theme-toggle{display:none}.wrap{max-width:100%;padding:0}.card,.kpi{break-inside:avoid}}
 """
 
 def _usd(v: float) -> str:
@@ -698,6 +698,45 @@ def _project_intelligence(project, include_details):
     return body
 
 
+
+def _context_card(live: dict) -> str:
+    """Context engineering: only counts the ledger actually records."""
+    if not live["calls"]:
+        return ('<section class="card" id="context"><h2>Context Engineering</h2>'
+                '<p class="sub">No context calls recorded yet. Packs, symbol reads and outlines appear here once an agent or the CLI uses them.</p></section>')
+    t = live["by_tool"]
+    def calls(name):
+        return n(t.get(name, {}).get("calls", 0))
+    return ('<section class="card" id="context"><h2>Context Engineering</h2>'
+            '<p class="sub">Observed tool calls. Token figures are estimates against the grep-and-read baseline (see method).</p><div class="grid4">'
+            + _kpi("Context packs generated", calls("pack"))
+            + _kpi("Symbol-level reads", calls("symbol"), "one function or class instead of a whole file")
+            + _kpi("Outline and find calls", n(t.get("outline", {}).get("calls", 0) + t.get("find", {}).get("calls", 0)))
+            + _kpi("Context reuse", n(live["deduped"]), "repeat requests served as already delivered")
+            + '</div><p class="sub">Relevance filtering is applied inside packs and is not reported as a separate metric.</p></section>')
+
+
+def _decision_card(recs: list[dict]) -> str:
+    rows = [r for r in recs if r.get("kind") == "context_route"]
+    if not rows:
+        return ('<section class="card" id="decision"><h2>Decision Intelligence <span class="badge warn">experimental</span></h2>'
+                '<p class="sub">No decision-model runs recorded. The optional Laya advisor (<code>lyractx[decision]</code>, MCP tool <code>lyractx_context_route</code>) '
+                'logs its decisions here. Confidence and avoided LLM calls are not measured by LyraCtx.</p></section>')
+    by: dict[str, int] = {}
+    for r in rows:
+        by[r.get("strategy", "?")] = by.get(r.get("strategy", "?"), 0) + 1
+    fallback = sum(1 for r in rows if r.get("reason") != "model_choice")
+    lat = [int(r.get("latency_ms", 0)) for r in rows]
+    mix = " · ".join(f"{e(k)} {v}" for k, v in sorted(by.items()))
+    return ('<section class="card" id="decision"><h2>Decision Intelligence <span class="badge warn">experimental</span></h2>'
+            '<p class="sub">Advice only; the agent decides. Confidence and avoided LLM calls are not measured.</p><div class="grid4">'
+            + _kpi("Decisions", n(len(rows)), mix)
+            + _kpi("Fallback to native", n(fallback), "model unavailable, abstained, invalid or budget too small")
+            + _kpi("Model-chosen", n(len(rows) - fallback))
+            + _kpi("Mean latency", f"{round(sum(lat) / len(lat))} ms" if lat else "—")
+            + '</div></section>')
+
+
 def build_html(project: Project, graph_href: str, include_details: bool = True) -> str:
     cfg = project.config()
     price = float(cfg.get("price_per_mtok", 3.0))
@@ -706,7 +745,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     mem = _ledger.summarize_memory(recs, sources={"agent", "cli", "shell"})
     inventory, skills = _memory_library(project, cfg.get("memory"), include_details)
     memory_card = (
-        '<section class="card" id="memory"><h2>Memory Engine</h2>'
+        '<section class="card" id="memory"><h2>Memory Intelligence</h2>'
         '<p class="sub">Observed retrieval and context overhead, not causal token savings.</p>'
         '<div class="grid4">'
         + _kpi("Retrieval attempts", n(mem["attempts"]), f'{mem["successful"]} successful')
@@ -735,9 +774,11 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     agent = _ledger.summarize(recs, price, sources={"agent"})
     manual = _ledger.summarize(recs, price, sources={"cli", "shell"})
     kpis = [
-        _kpi("Estimated context tokens avoided", n(head["saved"]), f"{n(head['returned'])} returned vs {n(head['baseline'])} estimated baseline", accent=bool(head["calls"])),
+        _kpi("Estimated context tokens avoided", n(head["saved"]), f"{n(head['returned'])} delivered vs {n(head['baseline'])} estimated baseline", accent=bool(head["calls"])),
         _kpi("Estimated context reduction", f"{head['pct']}%" if head["baseline"] else "—", f"{head['ratio']}× fewer tokens" if head["ratio"] else "No comparable baseline"),
+        _kpi("Estimated cost savings", f"${head['usd_saved']}" if head["calls"] else "—", "list-price estimate from the token estimate; not your bill"),
         _kpi("Measured LLM cost savings", "—", "See measured A/B evaluation; not inferred from retrieval"),
+        _kpi("Optimization overhead", n(mem["tokens"]), "estimated tokens added by memory context (measured separately from savings)"),
         _kpi("Observed tool calls", n(head["calls"]), f"{agent['calls']} agent · {manual['calls']} CLI/shell"),
     ]
     ab = _load_ab(project)
@@ -817,7 +858,7 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     langs = ", ".join(f"{e(k)} ×{n(v)}" for k, v in (stats.get("languages") or {}).items())
     graph_card = (
         f'<section class="card" id="graph"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'
-        f'<div><h2>Knowledge graph (Graphify)</h2><div class="sub">every node is a symbol; colours are detected communities; click and drag to explore</div></div>'
+        f'<div><h2>Repository Intelligence · Knowledge graph (Graphify)</h2><div class="sub">every node is a symbol; colours are detected communities; click and drag to explore</div></div>'
         f'<a class="btn" href="{e(graph_href)}" target="_blank" rel="noopener">Open full screen ↗</a></div>'
         f'<div style="margin-top:12px"><iframe src="{e(graph_href)}" title="Graphify knowledge graph" loading="lazy"></iframe></div>'
         f'<p class="sub">If the frame is blank, open it full screen. The graph file is <code>graphify-out/graph.html</code>.</p>'
@@ -833,12 +874,14 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
                               summary, "".join(bench_parts), open_=True))
     else:
         sections.append('<section class="card" id="benchmark"><h2>Repository benchmark</h2><p class="sub">No benchmark report available. Run <code>lyractx bench</code> then <code>lyractx report --open</code>.</p></section>')
-    sections.insert(1, _routing_card(project, recs, price))  # right after the tokens/by-tool row
-    sections.insert(2, _ab_card(project))
+    sections.insert(1, _context_card(live))
+    sections.insert(2, _routing_card(project, recs, price))
+    sections.insert(3, _decision_card(recs))  # right after the tokens/by-tool row
+    sections.insert(4, _ab_card(project))
     rc = _retrieval_card(project)
     nav_sem = '<a href="#retrieval">Semantic</a>' if rc else ""
     if rc:
-        sections.insert(3, rc)
+        sections.insert(5, rc)
     sections.append(graph_card)
     sections.append('<section class="card" id="project"><h2>Project Intelligence</h2>' + _project_intelligence(project, include_details) + '</section>')
     sections.append(memory_card)
@@ -862,12 +905,12 @@ def build_html(project: Project, graph_href: str, include_details: bool = True) 
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>LyraCtx · Intelligence Report</title><style>{CSS}</style></head><body data-report-theme="terminal"><div class="wrap">'
-            f'<header><div class="brand"><div class="logo" aria-hidden="true">&gt;_</div><div><h1>LyraCtx <span class="badge{head_cls}">{e(head_label)}</span></h1>'
+            f'<header><div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M12 16 L36 32"/><path d="M12 48 L36 32"/><path d="M12 32 H36"/><circle cx="46" cy="32" r="6" fill="#38BDF8" stroke="none"/></svg></div><div><h1>lyra<span style="color:var(--brand)">ctx</span> <span class="badge{head_cls}">{e(head_label)}</span></h1>'
             f'<div class="sub">{e(project.root.name)} · generated {now} · v{__version__}</div></div></div><div class="chips">{"".join(chips)}<button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false">Light mode</button></div></header>'
-            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Knowledge Graph</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Engine</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#project">Project Intelligence</a><a href="#qualification">Learning Qualification</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#benchmark"><span class="nav-icon" aria-hidden="true">▤</span>Benchmark</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
+            f'<nav class="nav" aria-label="Dashboard sections"><a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Optimization Overview</a><a href="#graph"><span class="nav-icon" aria-hidden="true">◇</span>Repository Intelligence</a><a href="#context"><span class="nav-icon" aria-hidden="true">▣</span>Context Engineering</a><a href="#tokens"><span class="nav-icon" aria-hidden="true">▥</span>Token Analytics</a><a href="#routing"><span class="nav-icon" aria-hidden="true">⇄</span>Model Routing</a><a href="#decision"><span class="nav-icon" aria-hidden="true">◈</span>Decision Intelligence</a><a href="#memory"><span class="nav-icon" aria-hidden="true">◎</span>Memory Intelligence</a><a href="#memory-explorer"><span class="nav-icon" aria-hidden="true">⌕</span>Memory Explorer</a><a href="#project">Project Intelligence</a><a href="#qualification">Learning Qualification</a><a href="#memory-trace">Retrieval Trace</a><a href="#skills"><span class="nav-icon" aria-hidden="true">▤</span>Skills Library</a><a href="#benchmark"><span class="nav-icon" aria-hidden="true">▤</span>Benchmark</a><a href="#evaluations"><span class="nav-icon" aria-hidden="true">⚗</span>Evaluations</a></nav>'
             f'<main class="views"><div class="grid4" id="top">{"".join(kpis)}</div>{"".join(sections)}</main>'
-            f'<footer>lyractx is a companion layer on top of Graphify. Graph, communities and AST extraction are Graphify\'s; lyractx adds symbol-level retrieval, '
-            f'context packs, hooks, MCP, and this honest accounting.</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
+            f'<footer>LyraCtx extends Graphify. The graph, communities and AST extraction are Graphify\'s; LyraCtx adds symbol-level retrieval, context packs, model routing, decision intelligence, memory integration, hooks, MCP and this accounting. Measured, estimated and overhead figures are labelled separately.'
+            f'</footer></div>{TAB_JS}{APP_JS}{THEME_JS}</body></html>')
 
 
 _VIS_VERSION = "9.1.6"

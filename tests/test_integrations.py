@@ -141,10 +141,10 @@ def test_dashboard_renders_and_escapes(repo):
     assert 'data-report-theme="terminal"' in h
     assert 'id="theme-toggle"' in h
     assert 'data-color-theme="light"' in h
-    assert "--bg:#f4f6f2" in h
+    assert "--bg:#f8fafc" in h
     assert "lyractx-report-theme" in h
     assert "<title>LyraCtx · Intelligence Report</title>" in h
-    assert "--bg:#090f0d" in h and "--brand:#63e58e" in h
+    assert "--bg:#101426" in h and "--brand:#A78BFA" in h
     out = write_dashboard(p, bundle=str(repo / "bundle"))
     assert out.exists() and (repo / "bundle" / "graph.html").exists()
 
