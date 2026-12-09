@@ -13,8 +13,8 @@ from lyractx.mcp_server import TOOLS
 from lyractx.project import Project
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY = re.compile(r"ctx[_-]?loop|graphsnip|\bgs_", re.IGNORECASE)
-# Only the rebrand report and this audit may spell the old names.
+LEGACY = re.compile(r"ctx[_-]?loop|graphsnip|\bgs_|memory[-_ ]?engine", re.IGNORECASE)
+# Only the rebrand report and this audit may spell the old names (including the former Memory Engine name).
 ALLOWED = {"REBRAND_REPORT.md", "tests/test_rebrand.py"}
 
 

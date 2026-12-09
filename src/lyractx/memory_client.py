@@ -1,4 +1,4 @@
-"""Optional client for the standalone memory engine protocol v1."""
+"""Optional client for the standalone LyraMemo protocol v1."""
 from __future__ import annotations
 
 import json
@@ -18,7 +18,7 @@ class MemoryRequestError(RuntimeError):
 
 
 class MemoryClient:
-    def __init__(self, root: str | Path, executable: str = "memory-engine",
+    def __init__(self, root: str | Path, executable: str = "lyramemo",
                  timeout: float = 10.0):
         self.root = Path(root).resolve(strict=True)
         if not self.root.is_dir():
@@ -30,12 +30,12 @@ class MemoryClient:
 
     def request(self, operation: str, **params: Any) -> Any:
         command = shutil.which(self.executable)
-        if self.executable == "memory-engine":
-            local = self.root / ".lyractx" / "memory-runtime" / "node_modules" / ".bin" / ("memory-engine.cmd" if os.name == "nt" else "memory-engine")
+        if self.executable == "lyramemo":
+            local = self.root / ".lyractx" / "memory-runtime" / "node_modules" / ".bin" / ("lyramemo.cmd" if os.name == "nt" else "lyramemo")
             if local.is_file():
                 command = str(local)
         if command is None:
-            raise MemoryUnavailable("Standalone memory-engine executable not installed")
+            raise MemoryUnavailable("Standalone lyramemo executable not installed")
         payload = json.dumps({"version": 1, "operation": operation, "params": params},
                              ensure_ascii=False, allow_nan=False).encode("utf-8")
         if len(payload) > 65536:
@@ -44,17 +44,17 @@ class MemoryClient:
             result = subprocess.run([command], input=payload, capture_output=True,
                                     cwd=self.root, timeout=self.timeout, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
-            raise MemoryUnavailable("Local memory engine unavailable") from exc
+            raise MemoryUnavailable("Local LyraMemo unavailable") from exc
         try:
             response = json.loads(result.stdout)
         except (ValueError, UnicodeError) as exc:
-            raise MemoryUnavailable("Invalid memory engine response") from exc
+            raise MemoryUnavailable("Invalid LyraMemo response") from exc
         if not isinstance(response, dict) or response.get("version") != 1:
             raise MemoryUnavailable("Unsupported memory protocol")
         if response.get("ok") is False:
             raise MemoryRequestError(str(response.get("error", "Request rejected")))
         if result.returncode != 0 or response.get("ok") is not True or "result" not in response:
-            raise MemoryUnavailable("Memory engine execution failed")
+            raise MemoryUnavailable("LyraMemo execution failed")
         return response["result"]
 
     def retrieve(self, query: str, context: str, adapter: str = "coding") -> list:
@@ -71,7 +71,7 @@ class MemoryClient:
             return []
 
 
-MEMORY_PACKAGE = "https://github.com/naubadnithinkumar/memory-engine/archive/e4bf0a7ad1600498eb5687d9b4e8faece918b605.tar.gz"
+MEMORY_PACKAGE = "https://github.com/agentlyra-labs/lyramemo/archive/164f6249d9e35d703e10851b4500688922b87a7e.tar.gz"
 
 
 def initialize_memory(project) -> str:
@@ -104,4 +104,4 @@ def initialize_memory(project) -> str:
         client.request("assessments", limit=1)
     cfg["memory"] = {"enabled": True, "context": "project", "skills": True, **memory}
     path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
-    return "Memory Engine initialized (local project storage)"
+    return "LyraMemo initialized (local project storage)"

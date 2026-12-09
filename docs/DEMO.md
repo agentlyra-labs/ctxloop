@@ -14,7 +14,7 @@ lyractx bench
 lyractx report --open
 ~~~
 
-If you plan to show Memory Engine, confirm Node.js 22.13+ and that `lyractx learning` can query local assessments. Test MCP connectivity in your chosen client *before* presenting.
+If you plan to show LyraMemo, confirm Node.js 22.13+ and that `lyractx learning` can query local assessments. Test MCP connectivity in your chosen client *before* presenting.
 
 ## The live flow
 

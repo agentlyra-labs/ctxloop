@@ -25,7 +25,7 @@ Everything runs locally. No LLM calls are made to build the graph, slice code or
 
 ## Core capabilities
 
-LyraCtx has four pillars, plus a supporting Memory Engine integration.
+LyraCtx has four pillars, plus a supporting LyraMemo integration.
 
 | Pillar | What it does | State |
 |---|---|---|
@@ -33,7 +33,7 @@ LyraCtx has four pillars, plus a supporting Memory Engine integration.
 | **Context and token optimization** | Token-budgeted context packs, symbol-level slicing, deduplicated delivery, shell-output compression, a savings ledger | Available |
 | **Intelligent model routing** | Scores a task and recommends the cheapest sufficient model tier | Available; advisory for most clients |
 | **Decision intelligence** | Optional Laya advisor chooses native, hybrid or graph discovery | **Experimental**, opt-in, advisory |
-| Memory Engine (supporting) | Evidence-gated learnings and approved skills included in packs | Available; needs the standalone Memory Engine |
+| LyraMemo (supporting) | Evidence-gated learnings and approved skills included in packs | Available; needs the standalone LyraMemo |
 
 Knowledge graph retrieval answers *what code is relevant*. Context optimization decides *how much of it to send*. Routing decides *which model should read it*. Decision intelligence decides *whether to use the graph at all*. They are separate stages and can be used independently.
 
@@ -44,7 +44,7 @@ Knowledge graph retrieval answers *what code is relevant*. Context optimization 
                                    │
                                    ├─ context packs, symbol slicer, shell filter
                                    ├─ model-tier router, optional decision advisor
-                                   ├─ Memory Engine client (optional)
+                                   ├─ LyraMemo client (optional)
                                    └─ savings ledger ──▶ HTML report (.lyractx/dashboard.html)
 ```
 
@@ -52,7 +52,7 @@ See [docs/architecture.md](docs/architecture.md) for trust boundaries.
 
 ## Installation
 
-**Requirements:** Python 3.10+. Node.js 22.13+ only if you use Memory Engine.
+**Requirements:** Python 3.10+. Node.js 22.13+ only if you use LyraMemo.
 
 ### From a local checkout (works today)
 
@@ -121,9 +121,9 @@ Three figures are kept apart: *estimated* retrieval savings, *measured* savings 
 
 The optional [Laya](https://pypi.org/project/laya/) advisor (`pip install "lyractx[decision]"`, MCP tool `lyractx_context_route`) recommends native search, hybrid or graph retrieval. It is **experimental**, advisory only, and not shown to reduce tokens. LyraCtx does not measure confidence or avoided LLM calls.
 
-## Memory Engine integration
+## LyraMemo integration
 
-LyraCtx can record learnings through a standalone Memory Engine. Accepted learnings become candidates, are verified and approved separately, and approved skills can be included in packs within the token budget. Memory context adds tokens, so it is reported as overhead, not as savings. See [docs/memory.md](docs/memory.md).
+LyraCtx can record learnings through the standalone LyraMemo. Accepted learnings become candidates, are verified and approved separately, and approved skills can be included in packs within the token budget. Memory context adds tokens, so it is reported as overhead, not as savings. See [docs/memory.md](docs/memory.md).
 
 ## CLI command reference
 
@@ -137,7 +137,7 @@ LyraCtx can record learnings through a standalone Memory Engine. Accepted learni
 
 ```bash
 lyractx report --open          # static HTML
-lyractx report --live --open   # local interactive console incl. Memory Engine (trusted machines only)
+lyractx report --live --open   # local interactive console incl. LyraMemo (trusted machines only)
 ```
 
 The report groups recorded metrics into optimization overview, repository intelligence, context engineering, model routing, decision intelligence and memory. Sections without recorded data say so instead of showing placeholders. It has dark and light themes.
@@ -165,7 +165,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-Tests that need the standalone Memory Engine are skipped unless `LYRACTX_TEST_MEMORY_ENGINE=1`.
+Tests that need the standalone LyraMemo are skipped unless `LYRACTX_TEST_LYRAMEMO=1`.
 
 ## License and acknowledgements
 

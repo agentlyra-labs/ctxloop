@@ -36,7 +36,7 @@ All commands run from a repository root unless given `--root PATH` on the releva
 | Command | Purpose |
 |---|---|
 | `lyractx report --open` | Write and open static HTML dashboard |
-| `lyractx report --live --open` | Serve local interactive report and Memory Engine console |
+| `lyractx report --live --open` | Serve local interactive report and LyraMemo console |
 | `lyractx report --bundle DIR` | Export static self-contained report bundle |
 | `lyractx stats` / `lyractx stats --json` | Summarize recorded retrieval estimates |
 | `lyractx learning` / `lyractx learning --json` | Recent qualification decisions |
@@ -77,7 +77,7 @@ All commands run from a repository root unless given `--root PATH` on the releva
 | `lyractx_skill_propose` | Propose a skill (not approve) |
 | `lyractx_skill_list` / `lyractx_skill_inspect` | Review skill proposals |
 
-The MCP tool names and the terminal CLI names are different interfaces to the same installed project. Some workflows (memory verification or skill approval) intentionally require the standalone Memory Engine or live console and are **not** exposed as self-approval MCP calls.
+The MCP tool names and the terminal CLI names are different interfaces to the same installed project. Some workflows (memory verification or skill approval) intentionally require the standalone LyraMemo or live console and are **not** exposed as self-approval MCP calls.
 
 ## Common flags
 

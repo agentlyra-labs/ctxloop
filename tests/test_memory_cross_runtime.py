@@ -7,10 +7,10 @@ import pytest
 from lyractx.memory_client import MemoryClient, MemoryRequestError
 
 
-@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_MEMORY_ENGINE") != "1",
-                    reason="requires independently installed Memory Engine")
-def test_real_memory_engine(tmp_path):
-    assert shutil.which("memory-engine"), "Memory Engine CLI must be installed"
+@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_LYRAMEMO") != "1",
+                    reason="requires independently installed LyraMemo")
+def test_real_lyramemo(tmp_path):
+    assert shutil.which("lyramemo"), "LyraMemo CLI must be installed"
     root = tmp_path / "project"
     root.mkdir()
     other = tmp_path / "other"
@@ -37,15 +37,15 @@ def test_real_memory_engine(tmp_path):
     assert client.retrieve("pagination", "project") == []
 
 
-@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_MEMORY_ENGINE") != "1",
-                    reason="requires independently installed Memory Engine")
+@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_LYRAMEMO") != "1",
+                    reason="requires independently installed LyraMemo")
 def test_real_memory_context_pack(repo, tmp_path):
     import json
     from lyractx.engine import Engine
     from lyractx.ledger import summarize_memory
 
     root = tmp_path / "copy"
-    shutil.copytree(repo, root, ignore=shutil.ignore_patterns(".memory-engine"))
+    shutil.copytree(repo, root, ignore=shutil.ignore_patterns(".lyramemo"))
     engine = Engine(root, auto_refresh=False)
     config = engine.p.lyractx_dir / "config.json"
     config.write_text(json.dumps({"memory": {"enabled": True, "context": "project", "skills": True}}))
@@ -86,8 +86,8 @@ def test_real_memory_context_pack(repo, tmp_path):
     assert item["id"] not in Engine(root, auto_refresh=False).pack("validate email", budget=8000).text
 
 
-@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_MEMORY_ENGINE") != "1",
-                    reason="requires independently installed Memory Engine")
+@pytest.mark.skipif(os.environ.get("LYRACTX_TEST_LYRAMEMO") != "1",
+                    reason="requires independently installed LyraMemo")
 def test_qualification_bridge(tmp_path):
     client = MemoryClient(tmp_path)
     value = {"type": "corrective", "title": "Counter reset",

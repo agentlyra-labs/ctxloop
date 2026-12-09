@@ -2,7 +2,7 @@
 
 **Less context. More intelligence.**
 
-LyraCtx is an LLM optimization engine: knowledge graph repository intelligence, context and token optimization, model routing and decision intelligence for Claude Code, GitHub Copilot and Codex, with optional Memory Engine integration.
+LyraCtx is an LLM optimization engine: knowledge graph repository intelligence, context and token optimization, model routing and decision intelligence for Claude Code, GitHub Copilot and Codex, with optional LyraMemo integration.
 
 > The npm package is a **launcher** for a matching Python `lyractx` release—not a standalone JavaScript implementation. It tries `uvx`, then `pipx`, then an already-installed matching Python package.
 
@@ -19,7 +19,7 @@ lyractx doctor
 lyractx report --open
 ~~~
 
-**Requires:** Python **3.10+** and `uvx` or `pipx` (or an installed matching Python `lyractx`); Node.js is needed to run the npm launcher. The optional Memory Engine initialization requires Node.js **22.13+** and npm and may download its local dependency.
+**Requires:** Python **3.10+** and `uvx` or `pipx` (or an installed matching Python `lyractx`); Node.js is needed to run the npm launcher. The optional LyraMemo initialization requires Node.js **22.13+** and npm and may download its local dependency.
 
 If the npm wrapper cannot resolve the matching Python version, verify that both npm and PyPI have published that version. A successful npm installation alone does not prove the corresponding Python package is available.
 

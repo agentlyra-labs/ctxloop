@@ -24,9 +24,9 @@ New to LyraCtx? Use this like the glossary and index at the back of a book. Each
 | **Knowledge graph** | See **Graph** | [Architecture](architecture.md) |
 | **Laya** | Optional local decision model adapter; not enabled or validated by default | [Routing](routing.md) |
 | **Learning qualification** | Gate that accepts or rejects a proposed reusable learning before storing a candidate | [Memory](memory.md#qualification-gate) |
-| **Live dashboard** | Local HTTP interface for report viewing and Memory Engine operations | [Reports](observability.md) |
+| **Live dashboard** | Local HTTP interface for report viewing and LyraMemo operations | [Reports](observability.md) |
 | **MCP** | Model Context Protocol; interface by which supported agents call LyraCtx tools | [Reference](reference.md#mcp-tools-exposed-to-compatible-clients) |
-| **Memory Engine** | Standalone, project-scoped store for candidate/verified memories, assessments and skills | [Memory](memory.md) |
+| **LyraMemo** | Standalone, project-scoped store for candidate/verified memories, assessments and skills | [Memory](memory.md) |
 | **Model route** | A suggestion or runtime-specific choice of LLM tier, not necessarily a context strategy | [Routing](routing.md#model-tier-routing-is-different) |
 | **Native discovery** | Using the coding agent's ordinary file/search/read tools | [Routing](routing.md) |
 | **Observed tool calls** | Recorded LyraCtx tool calls for the chosen source; not total agent steps | [Reports](observability.md) |
@@ -36,7 +36,7 @@ New to LyraCtx? Use this like the glossary and index at the back of a book. Each
 | **Session** | Identifier grouping LyraCtx engine calls; not always the same as a user task | [Trace](observability.md#inspect-the-trace) |
 | **Symbol** | A parsed function, class or other code element addressable by the graph | [Reference](reference.md#code-and-context) |
 | **Token estimate** | Approximate units of retrieval text; may use characters divided by four | [Methodology](observability.md#baseline-methodology) |
-| **Verified memory** | A candidate with reviewer-supplied evidence that passed the Memory Engine's validation | [Memory](memory.md) |
+| **Verified memory** | A candidate with reviewer-supplied evidence that passed the LyraMemo's validation | [Memory](memory.md) |
 
 ## Topic index
 

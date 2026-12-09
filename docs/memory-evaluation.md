@@ -2,7 +2,7 @@
 
 [← Contents](README.md) · [Learning and verification](memory.md) · [Metrics](observability.md)
 
-To test whether Memory Engine helps *actual task quality and resource usage*, compare four isolated arms on the **same** tasks, repository revision, model and settings:
+To test whether LyraMemo helps *actual task quality and resource usage*, compare four isolated arms on the **same** tasks, repository revision, model and settings:
 
 | Arm | Graph | Memory |
 |---|---|---|

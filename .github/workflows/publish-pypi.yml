@@ -15,10 +15,10 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install '.[dev]' build twine
-      - run: npm install -g https://github.com/naubadnithinkumar/memory-engine/archive/e4bf0a7ad1600498eb5687d9b4e8faece918b605.tar.gz
+      - run: npm install -g https://github.com/agentlyra-labs/lyramemo/archive/164f6249d9e35d703e10851b4500688922b87a7e.tar.gz
       - run: python -m pytest -q
         env:
-          LYRACTX_TEST_MEMORY_ENGINE: '1'
+          LYRACTX_TEST_LYRAMEMO: '1'
       - run: lyractx --version && python -m lyractx --version
       - run: python -m build
       - run: python -m twine check dist/*

@@ -1,6 +1,6 @@
 {
   "name": "lyractx",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "LyraCtx: LLM optimization engine. Less context. More intelligence.",
   "bin": {
     "lyractx": "bin/lyractx.js"

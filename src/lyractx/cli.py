@@ -427,7 +427,7 @@ def cmd_init(a) -> int:
         return 2
     if not a.dry_run and not getattr(a, "no_memory", False):
         from lyractx.memory_client import initialize_memory, MemoryUnavailable, MemoryRequestError
-        message("3/5 Initializing Memory Engine…")
+        message("3/5 Initializing LyraMemo…")
         try:
             message("    " + initialize_memory(p))
         except (MemoryUnavailable, MemoryRequestError, ValueError, OSError) as exc:
@@ -554,7 +554,7 @@ def main(argv=None, *, prog="lyractx") -> int:
     sp.add_argument("--codex-scope", choices=["project", "user"], default="project")
     sp.add_argument("--no-build", action="store_true")
     sp.add_argument("--no-bench", action="store_true")
-    sp.add_argument("--no-memory", action="store_true", help="skip Memory Engine initialization")
+    sp.add_argument("--no-memory", action="store_true", help="skip LyraMemo initialization")
 
     sp = add("build", cmd_build, "build or refresh the Graphify graph (code only, no LLM)")
     sp.add_argument("--force", action="store_true")

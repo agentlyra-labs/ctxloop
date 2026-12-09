@@ -544,7 +544,7 @@ def _memory_library(project, cfg, include_details):
     cfg = cfg if isinstance(cfg, dict) else {}
     if not include_details:
         return "<p>Private records omitted from bundle.</p>", "<p>Private skills omitted from bundle.</p>"
-    if not (project.root / ".memory-engine" / "memory" / "memory.db").is_file():
+    if not (project.root / ".lyramemo" / "memory" / "memory.db").is_file():
         return "<p>No local memory database yet.</p>", "<p>No local skills yet.</p>"
     from lyractx.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
     client = MemoryClient(project.root)
@@ -576,7 +576,7 @@ def _memory_library(project, cfg, include_details):
 def _learning_qualification(project, include_details):
     if not include_details:
         return "<p>Private assessments omitted from bundle.</p>"
-    if not (project.root / ".memory-engine" / "memory" / "memory.db").is_file():
+    if not (project.root / ".lyramemo" / "memory" / "memory.db").is_file():
         return "<p>No local assessments yet.</p>"
     from lyractx.memory_client import MemoryClient, MemoryUnavailable, MemoryRequestError
     try:
@@ -589,7 +589,7 @@ def _learning_qualification(project, include_details):
             body += '<tr>' + ''.join('<td>' + e(str(r.get(k) or "—")) + '</td>' for k in ("created_at", "decision", "reason", "memory_id")) + '</tr>'
         return body + '</tbody></table>'
     except (MemoryUnavailable, MemoryRequestError, TypeError, ValueError, AttributeError):
-        return "<p>Qualification history unavailable. Upgrade the local Memory Engine.</p>"
+        return "<p>Qualification history unavailable. Upgrade the local LyraMemo.</p>"
 
 
 def _memory_evaluation(project):

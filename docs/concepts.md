@@ -8,7 +8,7 @@
 |---|---|---|
 | **What does this code do now?** | Source files and their connections | Graphify graph + symbol slicer |
 | **What should this product do?** | Requirements, architecture decisions, design and API documents | Project Intelligence inventory |
-| **What did we learn previously?** | Candidate and verified evidence-backed memories | Memory Engine |
+| **What did we learn previously?** | Candidate and verified evidence-backed memories | LyraMemo |
 | **How should we repeat a validated approach?** | Independently approved procedures | Skills Library |
 
 ![Context sources and trust checkpoints](img/context-layers.svg)

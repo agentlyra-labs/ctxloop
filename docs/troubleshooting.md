@@ -41,7 +41,7 @@ That is deliberate: the generated retriever is a **read-only** specialist. The i
 
 Project Intelligence is presently **metadata discovery** (paths and categories), not full semantic document indexing. The agent should open relevant documents on demand. Adding documents may require rerunning `lyractx init --no-bench` to refresh the inventory and generated agent guidance.
 
-## What if Memory Engine isn't available?
+## What if LyraMemo isn't available?
 
 Check Node.js 22.13+, npm and whether `.lyractx/memory-runtime/` exists. Initialization can fail open so graph retrieval still works. A stored `memory.enabled: false` configuration is not overwritten by `init`. If you deliberately want code-only operation, use `lyractx init --no-memory`.
 
@@ -67,6 +67,6 @@ lyractx doctor
 lyractx report --open
 ~~~
 
-Re-initializing updates LyraCtx-owned instruction files. Review generated changes before committing them to a project. For sensitive environments, keep the Memory Engine database and local dashboard private.
+Re-initializing updates LyraCtx-owned instruction files. Review generated changes before committing them to a project. For sensitive environments, keep the LyraMemo database and local dashboard private.
 
 [Reference →](reference.md) · [Glossary →](glossary.md)

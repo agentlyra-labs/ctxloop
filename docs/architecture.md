@@ -10,7 +10,7 @@ flowchart TD
   R --> D[Project Intelligence: document paths and categories]
   G --> P[LyraCtx: find, symbol, impact, pack]
   D --> A[Generated project-aware agents]
-  M[Standalone Memory Engine: candidates, verified memories, approved skills] --> P
+  M[Standalone LyraMemo: candidates, verified memories, approved skills] --> P
   P --> C[MCP / CLI]
   A --> C
   C --> I[Claude Code / Codex / Copilot]
@@ -32,7 +32,7 @@ Graphify supplies code parsing and the graph. LyraCtx adds targeted code deliver
 | `.lyractx/project-intelligence.json` | Document paths and categories | Usually no |
 | `.lyractx/dashboard.html` | Generated project report | No, unless intentionally reviewed and exported |
 | `.lyractx/memory-runtime/` | Optional local runtime dependency | No |
-| `.memory-engine/memory/memory.db` | Historical memories and assessments | No |
+| `.lyramemo/memory/memory.db` | Historical memories and assessments | No |
 | `graphify-out/` | Graphify-generated artifacts | Depends on your repository policy |
 | `.mcp.json` / `.vscode/mcp.json` / `.codex/config.toml` | Client integrations | Review paths and secrets before sharing |
 | `CLAUDE.md` / `AGENTS.md` / Copilot instructions | Client guidance; LyraCtx adds marked blocks | Review changes |
@@ -48,6 +48,6 @@ Graphify supplies code parsing and the graph. LyraCtx adds targeted code deliver
 
 ## What is intentionally separated
 
-The **graph** reflects current code structure. The **document inventory** references intended requirements. **Memory Engine** handles historical learning status. **Skills** are approved reusable procedures. The **routing advisor** suggests discovery strategies. **Model-tier routing** chooses an execution tier where supported.
+The **graph** reflects current code structure. The **document inventory** references intended requirements. **LyraMemo** handles historical learning status. **Skills** are approved reusable procedures. The **routing advisor** suggests discovery strategies. **Model-tier routing** chooses an execution tier where supported.
 
 [Concepts →](concepts.md) · [Security and troubleshooting →](troubleshooting.md)

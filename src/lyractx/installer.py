@@ -386,7 +386,7 @@ def _gitignore(root: Path, plan: Plan) -> None:
     def fn():
         p = root / ".gitignore"
         cur = p.read_text(encoding="utf-8") if p.exists() else ""
-        missing = [entry for entry in (".lyractx/", ".memory-engine/") if entry not in cur.split()]
+        missing = [entry for entry in (".lyractx/", ".lyramemo/") if entry not in cur.split()]
         if missing:
             p.write_text(cur.rstrip("\n") + ("\n" if cur else "") + "# lyractx local data (ledger, dashboard, memory)\n" + "\n".join(missing) + "\n", encoding="utf-8")
 

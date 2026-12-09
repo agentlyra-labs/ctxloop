@@ -9,7 +9,7 @@ lyractx report --open
 lyractx report --live --open
 ~~~
 
-The static report is generated as `.lyractx/dashboard.html`. The live command serves a local browser dashboard and Memory Engine console; stop it with `Ctrl+C`.
+The static report is generated as `.lyractx/dashboard.html`. The live command serves a local browser dashboard and LyraMemo console; stop it with `Ctrl+C`.
 
 ![Diagram identifying report sections; representative layout, not a screenshot or benchmark](img/report-map.svg)
 

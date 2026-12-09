@@ -17,7 +17,7 @@ ROOTS = ("docs", "documentation", "doc", "adr", "specs", ".claude/rules",
          ".claude/skills", ".claude/agents", ".github/agents", ".github/instructions",
          ".github/skills", ".codex/agents", ".agents/skills")
 EXTS = {".md", ".mdx", ".rst", ".txt", ".yaml", ".yml", ".json", ".toml", ".pdf"}
-SKIP = {".git", "node_modules", ".lyractx", ".memory-engine", "vendor", "dist", "build"}
+SKIP = {".git", "node_modules", ".lyractx", ".lyramemo", "vendor", "dist", "build"}
 
 def discover(root):
     root = Path(root).resolve()

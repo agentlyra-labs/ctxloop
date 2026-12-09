@@ -25,7 +25,7 @@
 ### Part II · Everyday work
 
 4. [Project Intelligence and generated agents](agents.md)
-5. [Learning Qualification, Memory Engine and approved skills](memory.md)
+5. [Learning Qualification, LyraMemo and approved skills](memory.md)
 6. [Context selection and model-tier routing](routing.md)
 7. [Reports, traces and truthful measurements](observability.md)
 

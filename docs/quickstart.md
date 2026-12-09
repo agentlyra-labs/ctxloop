@@ -6,7 +6,7 @@
 
 - Python **3.10 or later**, plus a way to install Python command-line applications such as `pipx`.
 - A repository to analyze.
-- For **Memory Engine**, Node.js **22.13+** and npm. The initializer can install a local runtime if none is available.
+- For **LyraMemo**, Node.js **22.13+** and npm. The initializer can install a local runtime if none is available.
 - Optional: Claude Code, Codex, or GitHub Copilot with MCP support. CLI retrieval works without any IDE integration.
 
 ![LyraCtx initialization journey illustration, no invented metrics](img/init-terminal.svg)
@@ -33,7 +33,7 @@ The initializer:
 
 1. Builds a Graphify code graph locally.
 2. Writes supported MCP registrations and LyraCtx guidance without replacing unrelated user content.
-3. Tries to initialize local Memory Engine (which may require a dependency download).
+3. Tries to initialize local LyraMemo (which may require a dependency download).
 4. Runs an **offline retrieval benchmark** unless skipped.
 5. Writes `.lyractx/dashboard.html`.
 
@@ -51,7 +51,7 @@ For a preview without making most installation changes:
 lyractx init --dry-run
 ~~~
 
-`--no-memory` skips initialization; it does not uninstall an existing Memory Engine. `--dry-run` is not a benchmark.
+`--no-memory` skips initialization; it does not uninstall an existing LyraMemo. `--dry-run` is not a benchmark.
 
 ## Step 3 · Check the environment
 
@@ -77,7 +77,7 @@ Replace the example with something relevant to your repository. LyraCtx cannot g
 lyractx report --open
 ~~~
 
-For an interactive local report with a live activity area and Memory Engine console:
+For an interactive local report with a live activity area and LyraMemo console:
 
 ~~~bash
 lyractx report --live --open

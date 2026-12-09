@@ -7,9 +7,9 @@ from lyractx.memory_client import MemoryClient, MemoryUnavailable, MemoryRequest
 
 
 def test_retrieve_protocol_and_project_scope(tmp_path, monkeypatch):
-    monkeypatch.setattr("shutil.which", lambda _: "/mock/memory-engine")
+    monkeypatch.setattr("shutil.which", lambda _: "/mock/lyramemo")
     def run(command, **kwargs):
-        assert command == ["/mock/memory-engine"]
+        assert command == ["/mock/lyramemo"]
         assert kwargs["cwd"] == tmp_path.resolve()
         assert kwargs["timeout"] == 2
         assert json.loads(kwargs["input"]) == {
@@ -30,7 +30,7 @@ def test_missing_engine_fails_open_only_when_requested(tmp_path, monkeypatch):
 
 
 def test_rejected_request_is_not_silenced(tmp_path, monkeypatch):
-    monkeypatch.setattr("shutil.which", lambda _: "/mock/memory-engine")
+    monkeypatch.setattr("shutil.which", lambda _: "/mock/lyramemo")
     monkeypatch.setattr("subprocess.run", lambda *a, **k:
         subprocess.CompletedProcess(a[0], 1, b'{"version":1,"ok":false,"error":"rejected"}', b""))
     with pytest.raises(MemoryRequestError):
@@ -38,7 +38,7 @@ def test_rejected_request_is_not_silenced(tmp_path, monkeypatch):
 
 
 def test_timeout(tmp_path, monkeypatch):
-    monkeypatch.setattr("shutil.which", lambda _: "/mock/memory-engine")
+    monkeypatch.setattr("shutil.which", lambda _: "/mock/lyramemo")
     def run(*a, **k):
         raise subprocess.TimeoutExpired(a[0], k["timeout"])
     monkeypatch.setattr("subprocess.run", run)

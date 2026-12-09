@@ -1,4 +1,4 @@
-# Chapter 5 · Learning, Memory Engine and approved skills
+# Chapter 5 · Learning, LyraMemo and approved skills
 
 [← Contents](README.md) · [Next: Routing →](routing.md)
 
@@ -20,7 +20,7 @@ An ordinary bug fix does not need to create reusable knowledge. **Recorded**, **
 
 ### Qualification gate
 
-The `lyractx_memory_record` MCP tool now submits a **qualification assessment** to the standalone Memory Engine instead of directly writing every requested learning.
+The `lyractx_memory_record` MCP tool now submits a **qualification assessment** to the standalone LyraMemo instead of directly writing every requested learning.
 
 It accepts a type, title, learning statement, evidence references, and the agent's boolean assessment of:
 
@@ -56,28 +56,28 @@ lyractx learning --json
 lyractx logs --learning
 ~~~
 
-**Important:** Direct use of the standalone Memory Engine's legacy `record` operation is separate from this LyraCtx qualification path. Do not assume it enforces the same gate.
+**Important:** Direct use of the standalone LyraMemo's legacy `record` operation is separate from this LyraCtx qualification path. Do not assume it enforces the same gate.
 
 ## Verification is a separate responsibility
 
-An accepted assessment creates a **candidate**. A reviewer supplies independent test/review evidence to the standalone Memory Engine's `verify` operation. Memory Engine validates the receipt structure; it does **not** run the test or prove the reviewer was independent.
+An accepted assessment creates a **candidate**. A reviewer supplies independent test/review evidence to the standalone LyraMemo's `verify` operation. LyraMemo validates the receipt structure; it does **not** run the test or prove the reviewer was independent.
 
 Verified memories may be retrieved for relevant tasks. A skill proposal requires corroborating verified learning and a separate approval decision. No MCP tool automatically verifies or approves.
 
 ## How memory enters a context pack
 
-LyraCtx favors **current code**. If local memory is enabled, `lyractx pack` may append eligible verified memories and approved skills only within unused budget, with a combined cap of **20%** of the requested pack budget. If Memory Engine is unavailable, code retrieval should continue.
+LyraCtx favors **current code**. If local memory is enabled, `lyractx pack` may append eligible verified memories and approved skills only within unused budget, with a combined cap of **20%** of the requested pack budget. If LyraMemo is unavailable, code retrieval should continue.
 
 Memory text is *historical context*, not guaranteed current truth.
 
 ## Where it lives
 
-- Local engine data: `.memory-engine/memory/memory.db`
+- Local engine data: `.lyramemo/memory/memory.db`
 - Local runtime dependency (when installed by LyraCtx): `.lyractx/memory-runtime/`
-- Learning assessment history: in the Memory Engine database
+- Learning assessment history: in the LyraMemo database
 - Report: `lyractx report --live --open` → **Learning Qualification**, **Memory Explorer**, **Skills Library**
 
-Memory Engine requires Node.js **22.13+**. Initialization can fail open if npm is unavailable. Enablement is preserved in `.lyractx/config.json`; setting `memory.enabled` to `false` disables enrichment.
+LyraMemo requires Node.js **22.13+**. Initialization can fail open if npm is unavailable. Enablement is preserved in `.lyractx/config.json`; setting `memory.enabled` to `false` disables enrichment.
 
 **Do not place secrets in learnings.** Project-local storage does not mean external LLMs will never receive retrieved memories.
 

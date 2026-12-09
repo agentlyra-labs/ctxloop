@@ -42,7 +42,7 @@ None in source, tests, docs or packaging. Only this report and the audit regex i
 - Name availability: `lyractx` returns 404 on both npm and PyPI today (available). Re-check at publication.
 
 ## SDK integration status
-Branch `rebrand/lyractx-integration` in a local clone of `agentlyra-labs/agent-lyra-sdk` (commit f9c79dd, **not pushed, not merged**). Provider, setup, lifecycle, `init`, README now use the `lyractx` executable, `lyractx_*` MCP tools and `LYRA_LYRACTX`, `LYRA_LYRACTX_EXECUTABLE`, `LYRA_LYRACTX_BUDGET`; managed environment moves to `.lyra/lyractx/`; pinned version 0.4.0. The SDK had no tests. Verified manually against the local build: version check, `lyractx_pack` through `serve`, and context attachment in the request lifecycle. The SDK does not embed a dashboard; it passes `graph report` through to `lyractx report`, so no dashboard code was duplicated. Breaking for SDK users: env vars `LYRA_GRAPHSNIP*`/`LYRA_CTXLOOP_EXECUTABLE` and the `.lyra/graphsnip` environment are no longer read (re-run `agent-lyra graph setup`; no compatibility fallback). `pip install lyractx==0.4.0` in setup fails until publication.
+Branch `rebrand/lyractx-integration` in a local clone of `agentlyra-labs/agent-lyra-sdk` (commit f9c79dd, **not pushed, not merged**). Provider, setup, lifecycle, `init`, README now use the `lyractx` executable, `lyractx_*` MCP tools and `LYRA_LYRACTX`, `LYRA_LYRACTX_EXECUTABLE`, `LYRA_LYRACTX_BUDGET`; managed environment moves to `.lyra/lyractx/`; pinned version 0.4.1. The SDK had no tests. Verified manually against the local build: version check, `lyractx_pack` through `serve`, and context attachment in the request lifecycle. The SDK does not embed a dashboard; it passes `graph report` through to `lyractx report`, so no dashboard code was duplicated. Breaking for SDK users: env vars `LYRA_GRAPHSNIP*`/`LYRA_CTXLOOP_EXECUTABLE` and the `.lyra/graphsnip` environment are no longer read (re-run `agent-lyra graph setup`; no compatibility fallback). `pip install lyractx==0.4.1` in setup fails until 0.4.1 is published.
 
 ## Repository rename status
 **Not done.** `gh` is not installed, and the checkout's `origin` is `naubadnithinkumar/ctxloop`. `agentlyra-labs/ctxloop` exists and `agentlyra-labs/lyractx` does not. Manual action: in GitHub settings of `agentlyra-labs/ctxloop`, rename to `lyractx` (GitHub redirects old URLs), then `git remote set-url origin https://github.com/agentlyra-labs/lyractx.git`. Before that, confirm that CI secrets/environments (`npm`, `pypi`) and the downstream SDK are updated. Source references already point to the new URL, so links 404 until the rename.
@@ -73,9 +73,16 @@ python -m twine upload dist/*          # or the "Publish LyraCtx to PyPI" workfl
 cd npm && npm publish --access public  # or the "Publish LyraCtx to npm" workflow
 git tag v0.4.0 && git push origin v0.4.0   # only after both succeed
 ```
-Publish PyPI first: the npm launcher resolves `lyractx==0.4.0` from PyPI.
+Publish PyPI first: the npm launcher resolves `lyractx==0.4.1` from PyPI.
 
 ## Registry ownership
 - PyPI `lyractx` 0.4.0 was published on 2026-12-09 using the maintainer's previous PyPI account. Target owner: PyPI user `agentlyra`. Transfer: add `agentlyra` as Owner under the project's Collaboration page, accept the invite, then remove the previous account; replace the account-wide token with a `lyractx`-scoped one.
 - npm `lyractx` is unpublished. Target publisher: npm user `agentlyra.labs` (`npm login` as that user, then `cd npm && npm publish --access public`).
 - Trusted publishing, once configured, should use owner `agentlyra-labs`, repo `lyractx`, environments `pypi` and `npm`.
+
+## LyraMemo (formerly Memory Engine)
+- Standalone repo renamed in its own branch `rebrand/lyramemo` (local clone `~/POCs/lyramemo`, commit `164f624`, not pushed): package/CLI `lyramemo`, data directory `.lyramemo/`, CI, README, metadata. Package stays `private` and unpublished. Tests: 4 before, 7 after (3 rebrand tests added); the packed tarball installs and `lyramemo` answers a `stats` request.
+- LyraCtx now installs LyraMemo from `github.com/agentlyra-labs/lyramemo/archive/164f624....tar.gz`, runs the `lyramemo` executable, reads `.lyramemo/memory/memory.db`, and uses `LYRACTX_TEST_LYRAMEMO`. **That URL works only after the LyraMemo branch is pushed and the repo is renamed to `lyramemo`.** With a locally packed LyraMemo, all 96 LyraCtx tests pass.
+- LyraCtx 0.4.0 (already on PyPI) still pins the old repo and `memory-engine` binary. It keeps working only while GitHub's redirect from the old repo URL exists. Hence LyraCtx 0.4.1.
+- Agent Lyra SDK: ships its own copy of the memory code under namespace `.lyra`; it does not import or install LyraMemo, so no code change is needed. Only its README link to the pinned upstream revision was updated.
+- No compatibility layer for `.memory-engine/` data (no public users).

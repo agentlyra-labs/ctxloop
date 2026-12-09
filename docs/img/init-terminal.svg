@@ -10,7 +10,7 @@
 <path d="M54 129H994" stroke="#31254e"/>
 <text x="54" y="165" font-size="16" fill="#4fb6e6">1/5</text><text x="115" y="165" font-size="16" fill="#d8d1e9">Build the code graph (Graphify)</text>
 <text x="54" y="211" font-size="16" fill="#4fb6e6">2/5</text><text x="115" y="211" font-size="16" fill="#d8d1e9">Install agent integrations and project guidance</text>
-<text x="54" y="257" font-size="16" fill="#4fb6e6">3/5</text><text x="115" y="257" font-size="16" fill="#d8d1e9">Initialize local Memory Engine (optional)</text>
+<text x="54" y="257" font-size="16" fill="#4fb6e6">3/5</text><text x="115" y="257" font-size="16" fill="#d8d1e9">Initialize local LyraMemo (optional)</text>
 <text x="54" y="303" font-size="16" fill="#4fb6e6">4/5</text><text x="115" y="303" font-size="16" fill="#d8d1e9">Run the offline retrieval benchmark</text>
 <text x="54" y="349" font-size="16" fill="#4fb6e6">5/5</text><text x="115" y="349" font-size="16" fill="#d8d1e9">Write the dashboard report</text>
 <path d="M54 375H994" stroke="#31254e"/>
