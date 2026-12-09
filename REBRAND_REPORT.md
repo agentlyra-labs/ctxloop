@@ -74,3 +74,8 @@ cd npm && npm publish --access public  # or the "Publish LyraCtx to npm" workflo
 git tag v0.4.0 && git push origin v0.4.0   # only after both succeed
 ```
 Publish PyPI first: the npm launcher resolves `lyractx==0.4.0` from PyPI.
+
+## Registry ownership
+- PyPI `lyractx` 0.4.0 was published on 2026-12-09 using the maintainer's previous PyPI account. Target owner: PyPI user `agentlyra`. Transfer: add `agentlyra` as Owner under the project's Collaboration page, accept the invite, then remove the previous account; replace the account-wide token with a `lyractx`-scoped one.
+- npm `lyractx` is unpublished. Target publisher: npm user `agentlyra.labs` (`npm login` as that user, then `cd npm && npm publish --access public`).
+- Trusted publishing, once configured, should use owner `agentlyra-labs`, repo `lyractx`, environments `pypi` and `npm`.
